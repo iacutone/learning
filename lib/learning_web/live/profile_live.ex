@@ -4,6 +4,7 @@ defmodule LearningWeb.ProfileLive do
 
   import LearningWeb.PracticeComponents
 
+  alias Learning.Accounts
   alias Learning.Practice
 
   @recent_games 10
@@ -15,10 +16,22 @@ defmodule LearningWeb.ProfileLive do
     {:ok,
      assign(socket,
        page_title: "My Progress",
+       confirm_email: if(user.confirmed_at, do: nil, else: :ask),
        checks: user |> Practice.list_sessions("check") |> checks_by_grade(),
        games_played: length(games),
        recent_games: Enum.take(games, @recent_games)
      )}
+  end
+
+  def handle_event("send_confirmation", _params, socket) do
+    sent =
+      Accounts.deliver_user_confirmation_instructions(
+        socket.assigns.current_user,
+        &url(~p"/users/confirm/#{&1}")
+      )
+
+    status = if match?({:ok, _}, sent), do: :sent, else: :failed
+    {:noreply, assign(socket, confirm_email: status)}
   end
 
   # One table per grade, with the latest check from each season as a column.
@@ -50,6 +63,30 @@ defmodule LearningWeb.ProfileLive do
       <div class="text-center" style="margin-bottom: 30px;">
         <div class="bounce-slow" style="font-size: 4rem; display: inline-block;">🐵</div>
         <h1 class="title title-red">My Progress</h1>
+      </div>
+
+      <div :if={@confirm_email} id="confirm-email" class="info-box info-blue" role="status">
+        <%= case @confirm_email do %>
+          <% :ask -> %>
+            <strong>Is {@current_user.email} right?</strong>
+            <p>
+              Please confirm it, so you can reset your password if you forget it.
+              <a href="/users/settings">Change email</a>
+            </p>
+            <button
+              phx-click="send_confirmation"
+              phx-disable-with="Sending..."
+              class="btn btn-blue"
+              style="font-size: 1.1rem; padding: 12px 24px; margin-top: 12px;"
+            >
+              Send me a link
+            </button>
+          <% :sent -> %>
+            <strong>Check your inbox.</strong> We sent a link to {@current_user.email}.
+          <% :failed -> %>
+            <strong>We couldn't send the email.</strong>
+            Your results are safe. Please try again later.
+        <% end %>
       </div>
 
       <div class="card">

@@ -1,6 +1,8 @@
 defmodule Learning.Accounts.UserNotifier do
   import Swoosh.Email
 
+  require Logger
+
   alias Learning.Mailer
 
   # Delivers the email using the application mailer.
@@ -14,8 +16,15 @@ defmodule Learning.Accounts.UserNotifier do
 
     email = if html_body, do: html_body(email, html_body), else: email
 
-    with {:ok, _metadata} <- Mailer.deliver(email) do
-      {:ok, email}
+    case Mailer.deliver(email) do
+      {:ok, _metadata} ->
+        {:ok, email}
+
+      {:error, reason} ->
+        # The full reason can include the recipient's address, so log only its code.
+        code = if is_map(reason), do: Map.get(reason, :code, "unknown"), else: "unknown"
+        Logger.error("Could not send the email #{inspect(subject)}: #{code}")
+        {:error, reason}
     end
   end
 
