@@ -9,12 +9,13 @@ on:
 
 concurrency:
   group: production-deployment
-  cancel-in-progress: true
+  # Stopping Kamal midway can leave its deploy lock behind.
+  cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     timeout-minutes: 20
     env:
       DOCKER_BUILDKIT: 1
@@ -24,16 +25,12 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '3.3.6'
+          ruby-version: '3.3'
           bundler-cache: true
       - name: Install kamal gem
-        run: gem install kamal
-      - name: Login to Docker Registry
-        uses: docker/login-action@v3
-        with:
-          registry: registry.iacutone.synology.me
-          username: ${{ secrets.DOCKER_REGISTRY_USERNAME }}
-          password: ${{ secrets.DOCKER_REGISTRY_PASSWORD }}
+        # 2.13 needs a newer kamal-proxy, which the server's other sites share.
+        # Before upgrading, run `kamal proxy reboot`; every site drops briefly.
+        run: gem install kamal -v 2.12.0
       - name: Create Kamal secrets file
         run: |
           mkdir -p .kamal
@@ -43,7 +40,6 @@ jobs:
           SES_ACCESS_KEY_ID=${{ secrets.SES_ACCESS_KEY_ID }}
           SES_SECRET_ACCESS_KEY=${{ secrets.SES_SECRET_ACCESS_KEY }}
           DATABASE_PATH=${{ secrets.DATABASE_PATH }}
-          DOCKER_REGISTRY_PASSWORD=${{ secrets.DOCKER_REGISTRY_PASSWORD }}
           HETZNER_HOST=5.161.60.147
           LITESTREAM_ACCESS_KEY_ID=${{ secrets.LITESTREAM_ACCESS_KEY_ID }}
           LITESTREAM_SECRET_ACCESS_KEY=${{ secrets.LITESTREAM_SECRET_ACCESS_KEY }}
