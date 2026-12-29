@@ -10,7 +10,7 @@ defmodule LearningWeb.PracticeLive do
   import LearningWeb.PictureComponents
   import LearningWeb.PracticeComponents
 
-  alias Learning.Practice
+  alias Learning.{Practice, Speech}
 
   @answer_colors ~w(answer-red answer-blue answer-green answer-purple)
 
@@ -99,7 +99,14 @@ defmodule LearningWeb.PracticeLive do
             :if={@question[:picture] && !(@answer && !@answer.correct)}
             picture={@question.picture}
           />
-          <div class="question-text">{@question.question}</div>
+          <div class="question-row">
+            <.read_aloud
+              :if={!@answer}
+              say={Speech.question(@question)}
+              label="Read the question aloud"
+            />
+            <div class="question-text">{@question.question}</div>
+          </div>
 
           <div :if={!@answer}>
             <div class="answers">
@@ -121,7 +128,10 @@ defmodule LearningWeb.PracticeLive do
               </button>
             </div>
             <button :if={!@show_hint} phx-click="hint" class="hint-btn">💡 Milo's Hint</button>
-            <div :if={@show_hint} class="hint-box">🐵 {@question.hint}</div>
+            <div :if={@show_hint} class="hint-box question-row">
+              <.read_aloud say={[Speech.say(@question.hint)]} label="Read the hint aloud" />
+              <div>🐵 {@question.hint}</div>
+            </div>
           </div>
 
           <div
@@ -135,7 +145,13 @@ defmodule LearningWeb.PracticeLive do
               <div class="result-text">🐵 It's {@question.answer}.</div>
               <p :if={@answer.picked} class="note">You picked {@answer.picked}. Let's look:</p>
               <.picture picture={@question.explain.picture} />
-              <p class="explain-text">{@question.explain.text}</p>
+              <div class="question-row">
+                <.read_aloud
+                  say={Speech.explanation(@question)}
+                  label="Read the explanation aloud"
+                />
+                <p class="explain-text">{@question.explain.text}</p>
+              </div>
             <% end %>
             <button phx-click="next" class="btn btn-green">
               {next_label(@session, @answer, @question)}
