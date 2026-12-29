@@ -1,15 +1,14 @@
 service: learning
-image: registry.iacutone.synology.me/learning
+image: learning
 
 servers:
   web:
     - "5.161.60.147"
 
+# Kamal runs this registry itself during a deploy, and the server fetches the
+# image from it over SSH. Nothing else needs to be online.
 registry:
-  server: registry.iacutone.synology.me
-  username: iacutone
-  password:
-    - DOCKER_REGISTRY_PASSWORD
+  server: localhost:5555
 
 proxy:
   ssl: true
