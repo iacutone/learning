@@ -4,7 +4,7 @@ defmodule LearningWeb.PracticeLiveTest do
   import Phoenix.LiveViewTest
   import Learning.AccountsFixtures
 
-  alias Learning.Practice
+  alias Learning.{Practice, Speech}
 
   defp finished_check(user \\ nil) do
     session = Practice.start_check("first", user)
@@ -22,6 +22,15 @@ defmodule LearningWeb.PracticeLiveTest do
     do: view |> element(~s|button[phx-value-answer="#{option}"]|) |> render_click()
 
   defp next(view), do: view |> element(~s|button[phx-click="next"]|) |> render_click()
+
+  defp spoken(view) do
+    view
+    |> render()
+    |> LazyHTML.from_fragment()
+    |> LazyHTML.query(".read-aloud")
+    |> LazyHTML.attribute("data-say")
+    |> Enum.map(&Jason.decode!/1)
+  end
 
   test "check results lead to practice", %{conn: conn} do
     check = finished_check()
@@ -68,6 +77,19 @@ defmodule LearningWeb.PracticeLiveTest do
 
     pick(view, current(practice).answer)
     assert [%{hint_used: true}] = Practice.get_session(practice.id, nil).answers
+  end
+
+  test "can read the question, hint and explanation aloud", %{conn: conn} do
+    practice = Practice.start_practice(finished_check())
+    {:ok, view, _html} = live(conn, ~p"/practice/#{practice.id}")
+    question = current(practice)
+    assert spoken(view) == [Speech.question(question)]
+
+    view |> element("button", "Hint") |> render_click()
+    assert spoken(view) == [Speech.question(question), [Speech.say(question.hint)]]
+
+    view |> element("button.answer-unknown") |> render_click()
+    assert spoken(view) == [Speech.explanation(question)]
   end
 
   test "ends with results and another round", %{conn: conn} do

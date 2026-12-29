@@ -57,6 +57,20 @@ defmodule LearningWeb.CheckLiveTest do
     refute render(view) =~ "know yet"
   end
 
+  test "can read the question aloud", %{conn: conn} do
+    {view, id} = start(conn)
+    question = id |> Practice.get_session(nil) |> Practice.next_question()
+
+    [say] =
+      view
+      |> render()
+      |> LazyHTML.from_fragment()
+      |> LazyHTML.query(".read-aloud")
+      |> LazyHTML.attribute("data-say")
+
+    assert Jason.decode!(say) == Learning.Speech.question(question)
+  end
+
   test "picks up where it left off", %{conn: conn} do
     {view, id} = start(conn)
     view |> element("button.answer-red") |> render_click()

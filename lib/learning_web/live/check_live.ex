@@ -8,7 +8,7 @@ defmodule LearningWeb.CheckLive do
   import LearningWeb.PictureComponents
   import LearningWeb.PracticeComponents
 
-  alias Learning.Practice
+  alias Learning.{Practice, Speech}
 
   @grades ~w(kindergarten first second)
   @answer_colors ~w(answer-red answer-blue answer-green answer-purple)
@@ -67,11 +67,10 @@ defmodule LearningWeb.CheckLive do
         </p>
         <div class="info-box info-blue" style="text-align: left;">
           <strong>For grown-ups:</strong>
-          Read the questions aloud if that helps, but let your child choose. The questions get
-          harder or easier as they go, so some will feel too hard. If they don't know, ask for
-          their best guess, because the Star test needs an answer too. There are {Practice.check_length(
-            "first"
-          )} questions, as many as on the Star test.
+          Your child can tap 🔊 to hear a question. Help with reading if they need it, but let
+          them choose. The questions get harder or easier as they go, so some will feel too hard.
+          If they don't know, ask for their best guess, because the Star test needs an answer too.
+          There are {Practice.check_length("first")} questions, as many as on the Star test.
         </div>
         <div style="display: flex; flex-direction: column; gap: 15px; max-width: 350px; margin: 0 auto;">
           <button
@@ -108,7 +107,10 @@ defmodule LearningWeb.CheckLive do
             minute={elem(@question.clock, 1)}
           />
           <.picture :if={@question[:picture]} picture={@question.picture} />
-          <div class="question-text">{@question.question}</div>
+          <div class="question-row">
+            <.read_aloud say={Speech.question(@question)} label="Read the question aloud" />
+            <div class="question-text">{@question.question}</div>
+          </div>
           <div class="answers">
             <button
               :for={{option, index} <- Enum.with_index(@question.options)}

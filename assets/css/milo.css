@@ -175,6 +175,25 @@ body {
 .subtitle { font-size: 1.3rem; font-weight: 700; color: #666; }
 .question-text { font-size: 1.4rem; font-weight: 800; color: #333; margin-bottom: 20px; }
 
+/* Read-aloud button beside a question, hint or explanation */
+.question-row { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+.question-row .question-text, .question-row .explain-text { margin: 0; flex: 1; }
+.hint-box.question-row { margin-bottom: 0; }
+.read-aloud {
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  border: none;
+  border-radius: 50%;
+  background: #E8F4FD;
+  box-shadow: 0 3px 0 #B5D5EE;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.no-speech .read-aloud { display: none; }
+.answer-btn.being-read { outline: 5px solid #333; outline-offset: 2px; }
+
 /* Passage box */
 .passage-box {
   background: #E8F4FD;
@@ -662,7 +681,7 @@ button, .btn { touch-action: manipulation; }
   .chart-row { min-height: 30px; }
   .chart-marks { padding: 1px 8px; }
   .tally { height: 28px; }
-  .question-text { margin-bottom: 14px; }
+  .question-row { margin-bottom: 14px; }
   .answers { gap: 12px; }
   .answers .answer-btn { padding: 15px 24px; }
 }

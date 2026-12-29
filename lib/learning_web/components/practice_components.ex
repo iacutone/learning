@@ -45,6 +45,17 @@ defmodule LearningWeb.PracticeComponents do
   def subject_label("reading"), do: "📖 Reading"
   def subject_label(_), do: ""
 
+  attr :say, :list, required: true, doc: "what to say, then any answers to say after it"
+  attr :label, :string, required: true
+
+  def read_aloud(assigns) do
+    ~H"""
+    <button type="button" class="read-aloud" data-say={Jason.encode!(@say)} aria-label={@label}>
+      <span aria-hidden="true">🔊</span>
+    </button>
+    """
+  end
+
   attr :status, :atom, required: true
 
   def status_pill(assigns) do
