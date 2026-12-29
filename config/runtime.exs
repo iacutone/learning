@@ -30,6 +30,8 @@ if config_env() == :prod do
 
   config :learning, Learning.Repo,
     database: database_path,
+    # Litestream briefly locks the database, so wait instead of failing.
+    busy_timeout: 5000,
     pool_size: String.to_integer(System.get_env("POOL_SIZE") || "5")
 
   # The secret key base is used to sign/encrypt cookies and other secrets.
