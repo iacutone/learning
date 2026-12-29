@@ -179,8 +179,10 @@ defmodule LearningWeb.GameLiveTest do
       html = render(view)
       assert html =~ "Score saved!"
 
-      stats = Learning.Games.get_user_stats(user.id)
-      assert stats.games_played == 1
+      assert [game] = Learning.Practice.list_sessions(user, "practice")
+      assert game.subject == "math"
+      assert game.grade == "kindergarten"
+      assert length(game.answers) == 10
     end
   end
 

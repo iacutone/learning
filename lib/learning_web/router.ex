@@ -29,7 +29,12 @@ defmodule LearningWeb.Router do
     live_session :game,
       on_mount: [{LearningWeb.UserAuth, :mount_current_user}] do
       live "/game", GameLive
+      live "/check", CheckLive
+      live "/check/:id", CheckLive
+      live "/check/:id/results", CheckResultsLive
     end
+
+    post "/check/:id/save", CheckController, :save
   end
 
   # Other scopes may use custom stacks.

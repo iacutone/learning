@@ -35,15 +35,12 @@ jobs:
         run: |
           mkdir -p .kamal
           cat > .kamal/secrets << EOF
-          AWS_ACCESS_KEY=${{ secrets.AWS_ACCESS_KEY }}
-          AWS_SECRET_KEY=${{ secrets.AWS_SECRET_KEY }}
           SES_ACCESS_KEY_ID=${{ secrets.SES_ACCESS_KEY_ID }}
           SES_SECRET_ACCESS_KEY=${{ secrets.SES_SECRET_ACCESS_KEY }}
           DATABASE_PATH=${{ secrets.DATABASE_PATH }}
           HETZNER_HOST=5.161.60.147
           LITESTREAM_ACCESS_KEY_ID=${{ secrets.LITESTREAM_ACCESS_KEY_ID }}
           LITESTREAM_SECRET_ACCESS_KEY=${{ secrets.LITESTREAM_SECRET_ACCESS_KEY }}
-          PHX_HOST=${{ secrets.PHX_HOST }}
           REPLICA_URL=${{ secrets.REPLICA_URL }}
           SECRET_KEY_BASE=${{ secrets.SECRET_KEY_BASE }}
           EOF
@@ -58,3 +55,18 @@ jobs:
         run: kamal deploy --version=$VERSION
       - name: Run migrations
         run: kamal migrate
+      # Kamal doesn't update accessories during a deploy.
+      - name: Start Litestream
+        run: kamal accessory reboot litestream
+      - name: Check that the backup can be restored
+        env:
+          DATABASE_PATH: ${{ secrets.DATABASE_PATH }}
+        run: |
+          for _ in 1 2 3 4 5 6; do
+            sleep 10
+            if kamal accessory exec litestream "restore -integrity-check full -o /tmp/check.db $DATABASE_PATH"; then
+              exit 0
+            fi
+          done
+          echo "::error::The app was deployed, but its backup could not be restored. Check: kamal accessory logs litestream"
+          exit 1

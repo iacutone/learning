@@ -513,3 +513,38 @@ header p, .header p {
 .form-link:hover {
   text-decoration: underline;
 }
+
+/* Math check and parent pages */
+.answer-unknown { background: #ECF0F1; color: #555; box-shadow: 0 4px 0 #BDC3C7; }
+.clock { display: block; width: 200px; height: 200px; margin: 0 auto 20px; }
+.button-row { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; }
+.section-title { font-size: 1.4rem; font-weight: 800; color: #E85555; }
+.note { margin: 12px 0; font-weight: 600; color: #555; line-height: 1.5; }
+.skill-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid #EEE;
+}
+.skill-name { font-weight: 800; color: #333; }
+.skill-detail { font-size: 0.95rem; color: #666; }
+.status-pill {
+  padding: 6px 14px;
+  border-radius: 50px;
+  font-weight: 800;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.status-solid { background: #D5F5E3; color: #1E7B45; }
+.status-shaky { background: #FADBD8; color: #A93226; }
+.status-unsure { background: #ECF0F1; color: #555; }
+.season-table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+.season-table th, .season-table td { padding: 10px 8px; text-align: left; border-bottom: 1px solid #EEE; }
+.season-scroll { overflow-x: auto; }
+
+@media print {
+  .nav-bar, .no-print { display: none; }
+  body { background: white; }
+}
