@@ -1,0 +1,10 @@
+# Copies the production database to S3 as it changes.
+# Credentials come from LITESTREAM_ACCESS_KEY_ID and LITESTREAM_SECRET_ACCESS_KEY.
+snapshot:
+  interval: 24h
+  retention: 720h # 30 days
+
+dbs:
+  - path: ${DATABASE_PATH}
+    replica:
+      url: ${REPLICA_URL}
