@@ -98,22 +98,24 @@ defmodule LearningWeb.PracticeLive do
           <div class="question-text">{@question.question}</div>
 
           <div :if={!@answer}>
-            <button
-              :for={{option, index} <- Enum.with_index(@question.options)}
-              phx-click="answer"
-              phx-value-answer={option}
-              phx-value-position={@question.position}
-              class={"answer-btn #{answer_color(index)}"}
-            >
-              {option}
-            </button>
-            <button
-              phx-click="answer"
-              phx-value-position={@question.position}
-              class="answer-btn answer-unknown"
-            >
-              🤔 I don't know yet
-            </button>
+            <div class="answers">
+              <button
+                :for={{option, index} <- Enum.with_index(@question.options)}
+                phx-click="answer"
+                phx-value-answer={option}
+                phx-value-position={@question.position}
+                class={"answer-btn #{answer_color(index)}"}
+              >
+                {option}
+              </button>
+              <button
+                phx-click="answer"
+                phx-value-position={@question.position}
+                class="answer-btn answer-unknown"
+              >
+                🤔 I don't know yet
+              </button>
+            </div>
             <button :if={!@show_hint} phx-click="hint" class="hint-btn">💡 Milo's Hint</button>
             <div :if={@show_hint} class="hint-box">🐵 {@question.hint}</div>
           </div>
