@@ -32,6 +32,7 @@ defmodule LearningWeb.Router do
       live "/check", CheckLive
       live "/check/:id", CheckLive
       live "/check/:id/results", CheckResultsLive
+      live "/practice/:id", PracticeLive
     end
 
     post "/check/:id/save", CheckController, :save

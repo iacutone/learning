@@ -12,6 +12,8 @@ defmodule Learning.Questions.Math do
   Ranges follow Florida's B.E.S.T. math standards for each grade.
   """
 
+  alias Learning.Questions.Explain
+
   @skills %{
     "kindergarten" =>
       ~w(counting comparing addition subtraction shapes skip_counting measurement),
@@ -101,7 +103,13 @@ defmodule Learning.Questions.Math do
     skill
     |> build(grade, level)
     |> Map.merge(%{type: skill, level: level})
+    |> with_explanation()
   end
+
+  defp with_explanation(%{explain: %{}} = question), do: question
+  defp with_explanation(q), do: Map.put(q, :explain, %{text: q.hint, picture: nil})
+
+  defp explain(question, explanation), do: Map.put(question, :explain, explanation)
 
   # Counting
 
@@ -121,6 +129,7 @@ defmodule Learning.Questions.Math do
           [{n + 1, "wrong_direction"}, {n - 2, "counting_slip"}],
           "Count up to #{n}. What did you say just before it?"
         )
+        |> explain(Explain.step(n, n - 1))
 
       :missing ->
         numbers(
@@ -129,6 +138,7 @@ defmodule Learning.Questions.Math do
           [{n + 2, "counting_slip"}, {n - 3, "wrong_direction"}],
           "Start at #{n - 2} and count."
         )
+        |> explain(Explain.step(n - 1, n))
     end
   end
 
@@ -151,6 +161,7 @@ defmodule Learning.Questions.Math do
       [{n - 2, "wrong_direction"}, {n + 2, "wrong_direction"}, {n - 3, "wrong_direction"}],
       "Count up from #{n - 1}."
     )
+    |> explain(Explain.between(n))
   end
 
   defp build("comparing", "first", 1) do
@@ -302,6 +313,9 @@ defmodule Learning.Questions.Math do
       [{ones, "wrong_place"}, {n, "wrong_place"}, {tens + ones, nil}],
       "The tens digit comes first."
     )
+    |> explain(
+      Explain.blocks("Each tall block is one ten. Count them: #{count(tens, "ten")}.", [n])
+    )
   end
 
   defp build("place_value", "first", 2) do
@@ -312,6 +326,12 @@ defmodule Learning.Questions.Math do
       tens * 10 + ones,
       [{ones * 10 + tens, "wrong_place"}, {tens + ones, nil}, {tens * 100 + ones, "wrong_place"}],
       "Count the tens first: #{Enum.map_join(1..tens, ", ", &(&1 * 10))}."
+    )
+    |> explain(
+      Explain.blocks(
+        "#{count(tens, "ten")} make #{tens * 10}. Add #{count(ones, "one")}: #{tens * 10 + ones}.",
+        [tens * 10 + ones]
+      )
     )
   end
 
@@ -329,6 +349,13 @@ defmodule Learning.Questions.Math do
       ],
       "Only the tens digit changes."
     )
+    |> explain(
+      Explain.blocks(
+        "#{n} has #{count(div(n, 10), "ten")}. Ten #{word} means #{count(div(n + step, 10), "ten")}. " <>
+          "The ones stay the same: #{n + step}.",
+        [n + step]
+      )
+    )
   end
 
   defp build("place_value", "second", 1) do
@@ -342,6 +369,12 @@ defmodule Learning.Questions.Math do
       digit * place,
       wrong,
       "Is the #{digit} in the hundreds, tens or ones place?"
+    )
+    |> explain(
+      Explain.blocks(
+        "The #{digit} means #{count(digit, place_name(place))}. That's #{digit * place}.",
+        [digits(a, b, c)]
+      )
     )
   end
 
@@ -358,6 +391,12 @@ defmodule Learning.Questions.Math do
         {digits(b, a, c), "wrong_place"}
       ],
       "Write the hundreds, then the tens, then the ones."
+    )
+    |> explain(
+      Explain.blocks(
+        "#{count(a, "hundred")} make #{a * 100}, #{count(b, "ten")} make #{b * 10}, and #{count(c, "one")} make #{c}. That's #{digits(a, b, c)}.",
+        [digits(a, b, c)]
+      )
     )
   end
 
@@ -376,6 +415,12 @@ defmodule Learning.Questions.Math do
           [{n - 90, "forgot_to_carry"}, {n + 1, "wrong_place"}, {n + 100, "wrong_place"}],
           "9 tens and 1 more ten make a new hundred."
         )
+        |> explain(
+          Explain.blocks(
+            "9 tens and 1 more ten make 10 tens. Trade them for 1 hundred: #{n + 10}.",
+            [n, 10]
+          )
+        )
 
       "less" ->
         n = hundreds + ones
@@ -385,6 +430,12 @@ defmodule Learning.Questions.Math do
           n - 10,
           [{n + 90, "forgot_to_borrow"}, {n - 1, "wrong_place"}, {n - 100, "wrong_place"}],
           "There are no tens to take away, so borrow from the hundreds."
+        )
+        |> explain(
+          Explain.blocks(
+            "Trade 1 hundred for 10 tens. Take 1 ten away and 9 tens are left: #{n - 10}.",
+            [n - 10]
+          )
         )
     end
   end
@@ -409,6 +460,7 @@ defmodule Learning.Questions.Math do
       [{a + b + a, "wrong_operation"}, {a + b, nil}, {b + 1, "counting_slip"}],
       "\"How many more\" asks for the difference. Subtract."
     )
+    |> explain(Explain.count_up(a, a + b))
   end
 
   defp build("word_problems", "second", 1) do
@@ -434,6 +486,7 @@ defmodule Learning.Questions.Math do
       [{a + b, "skipped_step"}, {a + b + c, "wrong_operation"}, {a + b - c + 10, nil}],
       "There are two steps. Add first, then subtract."
     )
+    |> explain(Explain.two_steps(a, b, c))
   end
 
   # Time
@@ -465,6 +518,7 @@ defmodule Learning.Questions.Math do
       ],
       "Half an hour is 30 minutes."
     )
+    |> explain(Explain.clock(hour, 30))
   end
 
   defp build("time", "second", 1), do: half_past()
@@ -481,7 +535,7 @@ defmodule Learning.Questions.Math do
     pennies = Enum.random(2..9)
 
     cents(
-      "You have #{coins(dimes, "dime")} and #{coins(pennies, "penny")}. How much money is that?",
+      "You have #{Explain.coin_count(dimes, "dime")} and #{Explain.coin_count(pennies, "penny")}. How much money is that?",
       dimes * 10 + pennies,
       [
         {dimes + pennies, "counted_coins"},
@@ -489,6 +543,7 @@ defmodule Learning.Questions.Math do
         {dimes * 10 + pennies + 10, nil}
       ]
     )
+    |> explain(Explain.coins([{dimes, "dime"}, {pennies, "penny"}]))
   end
 
   defp build("money", _grade, 2) do
@@ -497,7 +552,7 @@ defmodule Learning.Questions.Math do
     total = quarters * 25 + dimes * 10 + nickels * 5
 
     cents(
-      "You have #{coins(quarters, "quarter")}, #{coins(dimes, "dime")} and #{coins(nickels, "nickel")}. How much money is that?",
+      "You have #{Explain.coin_count(quarters, "quarter")}, #{Explain.coin_count(dimes, "dime")} and #{Explain.coin_count(nickels, "nickel")}. How much money is that?",
       total,
       [
         {quarters * 25 + dimes * 5 + nickels * 10, "mixed_up_coins"},
@@ -506,6 +561,7 @@ defmodule Learning.Questions.Math do
         {total - 10, nil}
       ]
     )
+    |> explain(Explain.coins([{quarters, "quarter"}, {dimes, "dime"}, {nickels, "nickel"}]))
   end
 
   defp build("money", _grade, 3) do
@@ -520,6 +576,7 @@ defmodule Learning.Questions.Math do
         {left - 1, "counting_slip"}
       ]
     )
+    |> explain(Explain.count_up(cost, cost + left))
   end
 
   # Other practice skills
@@ -605,6 +662,7 @@ defmodule Learning.Questions.Math do
       [{n - 1, "wrong_direction"}, {n + 2, "counting_slip"}],
       "Say #{n}, then count one more."
     )
+    |> explain(Explain.step(n, n + 1))
   end
 
   defp small_sum(range) do
@@ -621,10 +679,12 @@ defmodule Learning.Questions.Math do
 
   defp add(a, b, wrong, hint) do
     numbers("What is #{a} + #{b}?", a + b, wrong ++ [{abs(a - b), "wrong_operation"}], hint)
+    |> explain(Explain.sum(a, b))
   end
 
   defp subtract(a, b, wrong, hint) do
     numbers("What is #{a} - #{b}?", a - b, wrong ++ [{a + b, "wrong_operation"}], hint)
+    |> explain(Explain.difference(a, b))
   end
 
   defp missing_addend(a, sum, wrong) do
@@ -634,6 +694,7 @@ defmodule Learning.Questions.Math do
       wrong ++ [{a + sum, "wrong_operation"} | near(sum - a)],
       "Count up from #{a} to #{sum}."
     )
+    |> explain(Explain.count_up(a, sum))
   end
 
   defp missing_subtrahend(a, left, wrong) do
@@ -643,6 +704,7 @@ defmodule Learning.Questions.Math do
       wrong ++ [{a + left, "wrong_operation"} | near(a - left)],
       "Count up from #{left} to #{a}."
     )
+    |> explain(Explain.count_up(left, a))
   end
 
   defp story(a, b) do
@@ -658,6 +720,7 @@ defmodule Learning.Questions.Math do
           [{abs(a - b), "wrong_operation"} | slips(a, b, total, "forgot_to_carry", -10)],
           "\"Gets more\" means add."
         )
+        |> explain(Explain.sum(a, b))
 
       :subtract ->
         numbers(
@@ -666,6 +729,7 @@ defmodule Learning.Questions.Math do
           [{total + a, "wrong_operation"} | slips(a, b, b, "forgot_to_borrow", 10)],
           "\"Gives away\" means subtract."
         )
+        |> explain(Explain.difference(total, a))
     end
   end
 
@@ -687,12 +751,17 @@ defmodule Learning.Questions.Math do
 
     list = numbers |> Enum.shuffle() |> Enum.join(", ")
 
-    numbers(
-      "Which number is the #{word}: #{list}?",
-      answer,
-      wrong,
-      "Look at the biggest place first."
-    )
+    question =
+      numbers(
+        "Which number is the #{word}: #{list}?",
+        answer,
+        wrong,
+        "Look at the biggest place first."
+      )
+
+    if List.last(sorted) <= 20,
+      do: explain(question, Explain.compare(numbers, answer, word)),
+      else: question
   end
 
   defp similar_two_digit do
@@ -747,6 +816,7 @@ defmodule Learning.Questions.Math do
       "The short hand shows the hour. The long hand shows the minutes."
     )
     |> Map.put(:clock, {hour, minute})
+    |> explain(Explain.clock(hour, minute))
   end
 
   defp cents(text, answer, wrong) do
@@ -757,7 +827,7 @@ defmodule Learning.Questions.Math do
 
   defp from_bank(bank, hint) do
     {text, answer, wrong} = Enum.random(bank)
-    choices(text, answer, Enum.map(wrong, &{&1, nil}), hint)
+    text |> choices(answer, Enum.map(wrong, &{&1, nil}), hint) |> explain(Explain.shape(text))
   end
 
   # Building a question
@@ -834,7 +904,7 @@ defmodule Learning.Questions.Math do
   defp count(1, word), do: "1 #{word}"
   defp count(n, word), do: "#{n} #{word}s"
 
-  defp coins(1, coin), do: "1 #{coin}"
-  defp coins(n, "penny"), do: "#{n} pennies"
-  defp coins(n, coin), do: "#{n} #{coin}s"
+  defp place_name(100), do: "hundred"
+  defp place_name(10), do: "ten"
+  defp place_name(1), do: "one"
 end

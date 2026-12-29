@@ -39,7 +39,7 @@ defmodule LearningWeb.CheckLive do
 
   def handle_event("answer", %{"position" => position} = params, socket) do
     session =
-      Practice.answer_check(
+      Practice.answer_question(
         socket.assigns.session,
         String.to_integer(position),
         params["answer"]
@@ -105,22 +105,24 @@ defmodule LearningWeb.CheckLive do
             minute={elem(@question.clock, 1)}
           />
           <div class="question-text">{@question.question}</div>
-          <button
-            :for={{option, index} <- Enum.with_index(@question.options)}
-            phx-click="answer"
-            phx-value-answer={option}
-            phx-value-position={@question.position}
-            class={"answer-btn #{answer_color(index)}"}
-          >
-            {option}
-          </button>
-          <button
-            phx-click="answer"
-            phx-value-position={@question.position}
-            class="answer-btn answer-unknown"
-          >
-            🤔 I don't know yet
-          </button>
+          <div class="answers">
+            <button
+              :for={{option, index} <- Enum.with_index(@question.options)}
+              phx-click="answer"
+              phx-value-answer={option}
+              phx-value-position={@question.position}
+              class={"answer-btn #{answer_color(index)}"}
+            >
+              {option}
+            </button>
+            <button
+              phx-click="answer"
+              phx-value-position={@question.position}
+              class="answer-btn answer-unknown"
+            >
+              🤔 I don't know yet
+            </button>
+          </div>
         </div>
       </div>
     </div>

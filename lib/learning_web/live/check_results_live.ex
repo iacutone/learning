@@ -30,6 +30,11 @@ defmodule LearningWeb.CheckResultsLive do
     end
   end
 
+  def handle_event("practice", _params, socket) do
+    practice = Practice.start_practice(socket.assigns.session)
+    {:noreply, push_navigate(socket, to: ~p"/practice/#{practice.id}")}
+  end
+
   def render(assigns) do
     ~H"""
     <div class="main-container">
@@ -102,7 +107,9 @@ defmodule LearningWeb.CheckResultsLive do
       </details>
 
       <div class="button-row no-print">
-        <a href={~p"/game"} class="btn btn-green">Practice 🎮</a>
+        <button phx-click="practice" phx-disable-with="Starting..." class="btn btn-green">
+          {if @shaky == [], do: "Practice", else: "Practice these skills"}
+        </button>
         <button onclick="window.print()" class="btn btn-purple">Print</button>
       </div>
     </div>

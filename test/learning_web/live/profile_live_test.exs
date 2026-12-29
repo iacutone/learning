@@ -17,7 +17,7 @@ defmodule LearningWeb.ProfileLiveTest do
     test "shows an empty state", %{conn: conn} do
       {:ok, _view, html} = live(conn, ~p"/profile")
       assert html =~ "No math checks yet"
-      assert html =~ "No games played yet"
+      assert html =~ "No practice yet"
     end
 
     test "compares the latest check from each season", %{conn: conn, user: user} do
@@ -69,7 +69,7 @@ defmodule LearningWeb.ProfileLiveTest do
 
       {:ok, _view, html} = live(conn, ~p"/profile")
       assert html =~ "8/10"
-      assert html =~ "Games played: 1"
+      assert html =~ "Times practiced: 1"
     end
   end
 
@@ -78,7 +78,7 @@ defmodule LearningWeb.ProfileLiveTest do
 
     Enum.reduce(1..20, session, fn n, session ->
       pick = if picks == :right, do: Practice.next_question(session).answer
-      Practice.answer_check(session, n, pick)
+      Practice.answer_question(session, n, pick)
     end)
 
     Session
