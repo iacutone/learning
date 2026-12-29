@@ -147,6 +147,57 @@ defmodule Learning.PracticeTest do
       assert Enum.count(next.plan, &(&1 == "time")) < 6
     end
 
+    test "keeps a skill in focus until a level 3 question is right" do
+      check = check_missing(~w(addition time word_problems))
+      status = fn -> Map.new(Practice.current_results(check), &{&1.skill, &1.status}) end
+
+      first = check |> Practice.start_practice() |> finish(&right/1)
+      time = for a <- first.answers, a.skill == "time", do: a.level
+      assert Enum.max(time) < 3
+      assert status.()["time"] == :unsure
+
+      second = Practice.start_practice(check)
+      assert "time" in second.plan
+      finish(second, &right/1)
+      assert status.()["time"] == :solid
+    end
+
+    test "a solid skill in a check always has a right answer at level 3" do
+      for wrong <- 0..4 do
+        check =
+          "first"
+          |> Practice.start_check(nil)
+          |> finish(&if(div(&1.position - 1, 5) + 1 == wrong, do: nil, else: &1.answer))
+
+        assert Enum.all?(Practice.current_results(check), &(&1.status == :solid))
+      end
+    end
+
+    test "a miss lowers the level only if the similar question is missed too" do
+      levels = fn retry ->
+        practice = ["time"] |> check_missing() |> Practice.start_practice()
+        # Right until level 2, then one miss, answered or missed again
+        practice = finish_until(practice, &(&1.type == "time" and &1.level == 2))
+        missed = Practice.next_question(practice)
+        practice = Practice.answer_question(practice, missed.position, nil)
+        again = Practice.next_question(practice)
+        practice = Practice.answer_question(practice, again.position, retry.(again))
+        practice = finish_until(practice, &(&1.type == "time"))
+        [again.level, Practice.next_question(practice).level]
+      end
+
+      assert levels.(&right/1) == [2, 2]
+      assert levels.(&unknown/1) == [2, 1]
+    end
+
+    defp finish_until(session, stop?) do
+      q = Practice.next_question(session)
+
+      if stop?.(q),
+        do: session,
+        else: session |> Practice.answer_question(q.position, q.answer) |> finish_until(stop?)
+    end
+
     test "records hints" do
       practice = ["time"] |> check_missing() |> Practice.start_practice()
       q = Practice.next_question(practice)

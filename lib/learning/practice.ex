@@ -81,16 +81,23 @@ defmodule Learning.Practice do
       }
   end
 
-  @doc "How each skill stands now, from the last four answers in a check and its practice."
+  @doc """
+  How each skill stands now, from the last four answers in a check and its practice.
+
+  A skill is only solid once one of those is a right answer at the hardest level.
+  The check's rules already guarantee that, but practice can start at level 1.
+  """
   def current_results(%Session{kind: "check"} = check) do
     history = history(check.id)
 
-    check.grade
-    |> Math.check_skills()
-    |> Enum.flat_map(fn skill ->
-      history |> Enum.filter(&(&1.skill == skill)) |> Enum.take(-4)
-    end)
-    |> skill_results()
+    for skill <- Math.check_skills(check.grade) do
+      answers = history |> Enum.filter(&(&1.skill == skill)) |> Enum.take(-4)
+      [result] = skill_results(answers)
+
+      if result.status == :solid and not Enum.any?(answers, &(&1.correct and &1.level == 3)),
+        do: %{result | status: :unsure},
+        else: result
+    end
   end
 
   @doc """
