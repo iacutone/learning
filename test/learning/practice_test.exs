@@ -156,6 +156,10 @@ defmodule Learning.PracticeTest do
       assert Enum.max(time) < 3
       assert status.()["time"] == :unsure
 
+      # Start times are saved in whole seconds, so space the two practices out.
+      earlier = DateTime.add(first.inserted_at, -60, :second)
+      Repo.update_all(from(s in Session, where: s.id == ^first.id), set: [inserted_at: earlier])
+
       second = Practice.start_practice(check)
       assert "time" in second.plan
       finish(second, &right/1)
