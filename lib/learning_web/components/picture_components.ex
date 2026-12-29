@@ -2,8 +2,8 @@ defmodule LearningWeb.PictureComponents do
   @moduledoc """
   Draws the pictures described in `Learning.Questions.Explain`.
 
-  The explanation beside each picture says the same thing in words, so the
-  pictures are hidden from screen readers.
+  They're hidden from screen readers. After a miss, the explanation beside the
+  picture says the same thing in words.
   """
   use Phoenix.Component
 
@@ -150,7 +150,142 @@ defmodule LearningWeb.PictureComponents do
     """
   end
 
-  def picture(%{picture: {:shape, "circle"}} = assigns) do
+  def picture(%{picture: {:named_coins, _values}} = assigns) do
+    ~H"""
+    <div class="coins" aria-hidden="true">
+      <span :for={value <- elem(@picture, 1)} class={"coin coin-named coin-#{value}"}>
+        {coin_name(value)}
+      </span>
+    </div>
+    """
+  end
+
+  def picture(%{picture: {:order, numbers, answer}} = assigns) do
+    gap = 264 / (length(numbers) - 1)
+    places = Enum.with_index(numbers, fn n, index -> {28 + index * gap, n, n == answer} end)
+
+    assigns =
+      assign(assigns,
+        places: places,
+        labels: for({x, n, _} <- places, do: {x, 106, n, true}),
+        ticks: Enum.map(places, &elem(&1, 0))
+      )
+
+    ~H"""
+    <svg class="picture" viewBox="0 64 320 48" aria-hidden="true">
+      <.axis ticks={@ticks} labels={@labels} />
+      <circle
+        :for={{x, _, answer?} <- @places}
+        cx={x}
+        cy="80"
+        r={if answer?, do: 9, else: 6}
+        class={if answer?, do: "pic-end", else: "pic-start"}
+      />
+    </svg>
+    """
+  end
+
+  def picture(%{picture: {:pencils, rows, answer}} = assigns) do
+    assigns = assign(assigns, rows: Enum.with_index(rows), answer: answer)
+
+    ~H"""
+    <svg class="picture" viewBox="0 0 320 126" aria-hidden="true">
+      <g :for={{{name, length}, index} <- @rows}>
+        <text x="14" y={index * 42 + 27} class="pic-label pic-bold">{name}</text>
+        <.pencil x={32} y={index * 42 + 10} length={length * 30} marked={name == @answer} />
+      </g>
+    </svg>
+    """
+  end
+
+  def picture(%{picture: {:ruler, length, unit, answer}} = assigns) do
+    assigns = assign(assigns, length: length, unit: unit, answer: answer)
+
+    ~H"""
+    <svg class="picture" viewBox="0 0 320 96" aria-hidden="true">
+      <.pencil x={15} y={8} length={@length * 29} marked={false} />
+      <line
+        :if={@answer}
+        x1={15 + @length * 29}
+        y1="4"
+        x2={15 + @length * 29}
+        y2="44"
+        class="pic-end-line"
+      />
+      <rect x="4" y="42" width="312" height="50" rx="4" class="pic-ruler" />
+      <g :for={n <- 0..10}>
+        <line x1={15 + n * 29} y1="42" x2={15 + n * 29} y2="54" class="pic-axis" />
+        <text x={15 + n * 29} y="71" class={["pic-label", n == @answer && "pic-bold"]}>{n}</text>
+      </g>
+      <text x="160" y="87" class="pic-label">{@unit}</text>
+    </svg>
+    """
+  end
+
+  def picture(%{picture: {:parts, "circle", parts, shaded}} = assigns) do
+    assigns =
+      assign(assigns,
+        slices: for(n <- 0..(parts - 1), do: {slice(n * 360 / parts, 360 / parts), n < shaded})
+      )
+
+    ~H"""
+    <svg class="picture picture-shape" viewBox="0 0 160 120" aria-hidden="true">
+      <path :for={{d, shaded?} <- @slices} d={d} class={["pic-part", shaded? && "pic-shaded"]} />
+    </svg>
+    """
+  end
+
+  def picture(%{picture: {:parts, "rectangle", parts, shaded}} = assigns) do
+    assigns =
+      assign(assigns, width: 144 / parts, cells: for(n <- 0..(parts - 1), do: {n, n < shaded}))
+
+    ~H"""
+    <svg class="picture picture-shape" viewBox="0 0 160 96" aria-hidden="true">
+      <rect
+        :for={{n, shaded?} <- @cells}
+        x={8 + n * @width}
+        y="12"
+        width={@width}
+        height="72"
+        class={["pic-part", shaded? && "pic-shaded"]}
+      />
+    </svg>
+    """
+  end
+
+  def picture(%{picture: {:tally, rows}} = assigns) do
+    assigns = assign(assigns, rows: rows)
+
+    ~H"""
+    <div class="chart" aria-hidden="true">
+      <div :for={{name, count} <- @rows} class="chart-row">
+        <strong>{String.capitalize(name)}</strong>
+        <span class="chart-marks">
+          <svg :for={size <- bundles(count)} class="tally" viewBox="0 0 44 34">
+            <line :for={n <- 1..min(size, 4)} x1={n * 8} y1="4" x2={n * 8} y2="30" />
+            <line :if={size == 5} x1="2" y1="27" x2="38" y2="7" />
+          </svg>
+        </span>
+      </div>
+    </div>
+    """
+  end
+
+  def picture(%{picture: {:pictograph, emoji, rows}} = assigns) do
+    assigns = assign(assigns, emoji: emoji, rows: rows)
+
+    ~H"""
+    <div class="chart" aria-hidden="true">
+      <div :for={{name, count} <- @rows} class="chart-row">
+        <strong>{String.capitalize(name)}</strong>
+        <span class="chart-marks"><span :for={_ <- 1..count}>{@emoji}</span></span>
+      </div>
+      <div class="chart-key">Each {@emoji} is 1 child</div>
+    </div>
+    """
+  end
+
+  def picture(%{picture: {kind, "circle"}} = assigns) when kind in [:shape, :plain_shape] do
     ~H"""
     <svg class="picture picture-shape" viewBox="0 0 160 120" aria-hidden="true">
       <circle cx="80" cy="60" r="48" class="pic-shape" />
@@ -158,13 +293,25 @@ defmodule LearningWeb.PictureComponents do
     """
   end
 
-  def picture(%{picture: {:shape, name}} = assigns) do
-    assigns = assign(assigns, corners: corners(name))
+  def picture(%{picture: {kind, "semicircle"}} = assigns) when kind in [:shape, :plain_shape] do
+    ~H"""
+    <svg class="picture picture-shape" viewBox="0 0 160 96" aria-hidden="true">
+      <path d="M 14 82 A 66 66 0 0 1 146 82 Z" class="pic-shape" />
+    </svg>
+    """
+  end
+
+  def picture(%{picture: {kind, name}} = assigns) when kind in [:shape, :plain_shape] do
+    assigns =
+      assign(assigns,
+        corners: corners(name),
+        dots: if(kind == :shape, do: corners(name), else: [])
+      )
 
     ~H"""
     <svg class="picture picture-shape" viewBox="0 0 160 120" aria-hidden="true">
       <polygon points={Enum.map_join(@corners, " ", fn {x, y} -> "#{x},#{y}" end)} class="pic-shape" />
-      <circle :for={{x, y} <- @corners} cx={x} cy={y} r="7" class="pic-end" />
+      <circle :for={{x, y} <- @dots} cx={x} cy={y} r="7" class="pic-end" />
     </svg>
     """
   end
@@ -176,6 +323,21 @@ defmodule LearningWeb.PictureComponents do
   end
 
   def picture(assigns), do: ~H""
+
+  attr :x, :any, required: true
+  attr :y, :any, required: true
+  attr :length, :any, required: true
+  attr :marked, :boolean, required: true
+
+  # `length` is the whole pencil, up to its tip
+  defp pencil(assigns) do
+    ~H"""
+    <g class={["pic-pencil", @marked && "pic-marked"]}>
+      <rect x={@x} y={@y} width={@length - 16} height="24" />
+      <polygon points={"#{@x + @length - 16},#{@y} #{@x + @length},#{@y + 12} #{@x + @length - 16},#{@y + 24}"} />
+    </g>
+    """
+  end
 
   attr :ticks, :list, required: true
   attr :labels, :list, required: true
@@ -190,6 +352,30 @@ defmodule LearningWeb.PictureComponents do
     """
   end
 
+  defp coin_name(1), do: "penny"
+  defp coin_name(5), do: "nickel"
+  defp coin_name(10), do: "dime"
+  defp coin_name(25), do: "quarter"
+
+  # Tally marks come in bundles of five: 7 is [5, 2]
+  defp bundles(count) when count > 5, do: [5 | bundles(count - 5)]
+  defp bundles(count), do: [count]
+
+  # A slice of a circle, in degrees clockwise from the top
+  defp slice(start, size) do
+    [{x1, y1}, {x2, y2}] =
+      for angle <- [start, start + size] do
+        radians = angle * :math.pi() / 180
+
+        {Float.round(80 + 52 * :math.sin(radians), 2),
+         Float.round(60 - 52 * :math.cos(radians), 2)}
+      end
+
+    "M 80 60 L #{x1} #{y1} A 52 52 0 0 1 #{x2} #{y2} Z"
+  end
+
+  defp corners("hexagon"), do: [{52, 12}, {108, 12}, {136, 60}, {108, 108}, {52, 108}, {24, 60}]
+  defp corners("trapezoid"), do: [{50, 20}, {110, 20}, {146, 100}, {14, 100}]
   defp corners("triangle"), do: [{80, 14}, {136, 106}, {24, 106}]
   defp corners("square"), do: [{34, 14}, {126, 14}, {126, 106}, {34, 106}]
   defp corners("rectangle"), do: [{12, 28}, {148, 28}, {148, 96}, {12, 96}]

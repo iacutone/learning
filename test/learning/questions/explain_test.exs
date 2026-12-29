@@ -12,9 +12,16 @@ defmodule Learning.Questions.ExplainTest do
         %{text: text, picture: picture} = q.explain
 
         assert picture, "no picture for: #{q.question}"
-        assert text =~ to_string(shown(q)), "#{q.question} (#{q.answer}): #{text}"
+
+        assert String.downcase(text) =~ String.downcase(shown(q)),
+               "#{q.question} (#{q.answer}): #{text}"
+
         assert matches?(picture, q), "#{q.question} (#{q.answer}): #{inspect(picture)}"
-        assert render_component(&LearningWeb.PictureComponents.picture/1, picture: picture) =~ "<"
+
+        for picture <- [picture, q[:picture]], picture != nil do
+          assert render_component(&LearningWeb.PictureComponents.picture/1, picture: picture) =~
+                   "<"
+        end
       end
     end
   end
@@ -22,6 +29,12 @@ defmodule Learning.Questions.ExplainTest do
   # Shape names are worded differently, and amounts found by counting up have no ¢.
   defp shown(%{type: "shapes"}), do: ""
   defp shown(q), do: q.answer |> to_string() |> String.replace("¢", "")
+
+  # "7 + 5 = 12" is explained by landing on 12
+  defp matches?(picture, %{question: "Which one is true?"} = q) do
+    [_, total] = String.split(q.answer, " = ")
+    matches?(picture, %{q | question: "", answer: total})
+  end
 
   defp matches?({:line, min, max, from, to}, q) do
     from in min..max and to in min..max and
@@ -38,9 +51,36 @@ defmodule Learning.Questions.ExplainTest do
     number(q.answer) in [last, last - first]
   end
 
+  defp matches?({:blocks, [a, b]}, %{question: "Which sign" <> _} = q),
+    do: q.answer == if(a > b, do: ">", else: "<")
+
   defp matches?({:blocks, [a, b]}, q), do: a + b == number(q.answer)
   defp matches?({:blocks, [n]}, q), do: n == number(q.answer) or q.question =~ to_string(n)
+
+  defp matches?({:coins, values}, %{question: "How many" <> _} = q),
+    do: Enum.sum(values) == 100 and length(values) == number(q.answer)
+
+  defp matches?({:coins, [value]}, %{question: "Which coin" <> rest}),
+    do: rest =~ " #{value}¢"
+
   defp matches?({:coins, values}, q), do: Enum.sum(values) == number(q.answer)
+
+  defp matches?({:order, sorted, nil}, q), do: q.answer == Enum.join(sorted, ", ")
+
+  defp matches?({:order, sorted, answer}, q),
+    do: answer in sorted and to_string(answer) == q.answer and sorted == Enum.sort(sorted)
+
+  defp matches?({:pencils, rows, answer}, q),
+    do: q.answer == answer and {:pencils, rows, nil} == q.picture
+
+  defp matches?({:ruler, length, unit, answer}, q),
+    do: number(q.answer) == answer and {:ruler, length, unit, nil} == q.picture
+
+  defp matches?({:tally, _}, q), do: q.picture == q.explain.picture
+  defp matches?({:pictograph, _, _}, q), do: q.picture == q.explain.picture
+
+  defp matches?({:parts, shape, parts, _}, _q),
+    do: shape in ~w(circle rectangle) and parts in [2, 4]
 
   defp matches?({:clock, hour, minute}, q) do
     q.answer == "#{hour}:#{minute |> to_string() |> String.pad_leading(2, "0")}"

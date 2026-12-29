@@ -5,6 +5,7 @@ defmodule LearningWeb.CheckLive do
   """
   use LearningWeb, :live_view
 
+  import LearningWeb.PictureComponents
   import LearningWeb.PracticeComponents
 
   alias Learning.Practice
@@ -62,13 +63,15 @@ defmodule LearningWeb.CheckLive do
         <div class="bounce-slow" style="font-size: 5rem; display: inline-block;">🐵</div>
         <h1 class="title title-red">Math Check</h1>
         <p class="subtitle" style="margin-bottom: 20px;">
-          20 questions to find out what to practice!
+          Find out what to practice!
         </p>
         <div class="info-box info-blue" style="text-align: left;">
           <strong>For grown-ups:</strong>
           Read the questions aloud if that helps, but let your child choose. The questions get
-          harder or easier as they go, so some will feel too hard. If they don't know, "I don't
-          know yet" tells you more than a guess.
+          harder or easier as they go, so some will feel too hard. If they don't know, ask for
+          their best guess, because the Star test needs an answer too. First grade has {Practice.check_length(
+            "first"
+          )} questions and the others have {Practice.check_length("second")}.
         </div>
         <div style="display: flex; flex-direction: column; gap: 15px; max-width: 350px; margin: 0 auto;">
           <button
@@ -86,14 +89,14 @@ defmodule LearningWeb.CheckLive do
       <div :if={@question}>
         <div class="header-bar">
           <span class="header-pill">
-            Question {@question.position} of {Practice.check_length()}
+            Question {@question.position} of {Practice.check_length(@session.grade)}
           </span>
           <span class="grade-badge">{grade_label(@session.grade)}</span>
         </div>
         <div class="progress-container">
           <div
             class="progress-bar"
-            style={"width: #{@question.position / Practice.check_length() * 100}%"}
+            style={"width: #{@question.position / Practice.check_length(@session.grade) * 100}%"}
           >
             🐵
           </div>
@@ -104,6 +107,7 @@ defmodule LearningWeb.CheckLive do
             hour={elem(@question.clock, 0)}
             minute={elem(@question.clock, 1)}
           />
+          <.picture :if={@question[:picture]} picture={@question.picture} />
           <div class="question-text">{@question.question}</div>
           <div class="answers">
             <button
@@ -114,13 +118,6 @@ defmodule LearningWeb.CheckLive do
               class={"answer-btn #{answer_color(index)}"}
             >
               {option}
-            </button>
-            <button
-              phx-click="answer"
-              phx-value-position={@question.position}
-              class="answer-btn answer-unknown"
-            >
-              🤔 I don't know yet
             </button>
           </div>
         </div>

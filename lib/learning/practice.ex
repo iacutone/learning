@@ -2,7 +2,7 @@ defmodule Learning.Practice do
   @moduledoc """
   Saves what children answer and works out which skills need practice.
 
-  The math check asks four questions on each of five skills. Each skill starts at
+  The math check asks two to four questions on each skill. Each skill starts at
   level 2 and moves up after a right answer and down after a wrong one.
 
   Practice after a check is ten questions, mostly on the weakest skills it found.
@@ -15,11 +15,10 @@ defmodule Learning.Practice do
   alias Learning.Questions.Math
   alias Learning.Repo
 
-  @check_length 20
   @practice_length 10
   @guest_days 30
 
-  def check_length, do: @check_length
+  def check_length(grade), do: grade |> Math.check_plan() |> length()
   def practice_length, do: @practice_length
 
   @doc "Starts a math check. `user` is nil when nobody is signed in."
@@ -90,8 +89,10 @@ defmodule Learning.Practice do
   def current_results(%Session{kind: "check"} = check) do
     history = history(check.id)
 
-    for skill <- Math.check_skills(check.grade) do
-      answers = history |> Enum.filter(&(&1.skill == skill)) |> Enum.take(-4)
+    # Checks from before a skill was added have no answers for it.
+    for skill <- Math.check_skills(check.grade),
+        answers = history |> Enum.filter(&(&1.skill == skill)) |> Enum.take(-4),
+        answers != [] do
       [result] = skill_results(answers)
 
       if result.status == :solid and not Enum.any?(answers, &(&1.correct and &1.level == 3)),
@@ -160,8 +161,7 @@ defmodule Learning.Practice do
   In practice, a miss is followed by one similar question, marked `:retry`.
   """
   def next_question(%Session{completed_at: nil, kind: "check"} = session) do
-    skills = Math.check_skills(session.grade)
-    skill = Enum.at(skills, rem(length(session.answers), length(skills)))
+    skill = session.grade |> Math.check_plan() |> Enum.at(length(session.answers))
     question(session, skill, check_level(session.answers, skill), session.answers)
   end
 
@@ -237,7 +237,8 @@ defmodule Learning.Practice do
     end
   end
 
-  defp finished?(%{kind: "check"} = session), do: length(session.answers) >= @check_length
+  defp finished?(%{kind: "check"} = session),
+    do: length(session.answers) >= check_length(session.grade)
 
   defp finished?(session) do
     {slot, _missed} = practice_progress(session)
@@ -289,7 +290,7 @@ defmodule Learning.Practice do
   @doc """
   Results for each skill in a list of answers, in the order they were asked.
 
-  Four answers are only a rough guide, so two out of four is "not sure yet".
+  A few answers are only a rough guide, so half right is "not sure yet".
   """
   def skill_results(answers) do
     for skill <- answers |> Enum.map(& &1.skill) |> Enum.uniq() do
@@ -307,7 +308,7 @@ defmodule Learning.Practice do
     end
   end
 
-  defp status(_right, total) when total < 4, do: :unsure
+  defp status(_right, total) when total < 2, do: :unsure
   defp status(right, total) when right / total >= 0.75, do: :solid
   defp status(right, total) when right / total <= 0.25, do: :shaky
   defp status(_right, _total), do: :unsure

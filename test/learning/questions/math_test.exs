@@ -14,7 +14,7 @@ defmodule Learning.Questions.MathTest do
 
   test "every question is well formed" do
     for q <- samples(200) do
-      expected = if q.question =~ "Which sign", do: 3, else: 4
+      expected = if q.question =~ ~r/Which (sign|pencil)/, do: 3, else: 4
 
       assert length(q.options) == expected, inspect(q)
       assert Enum.uniq(q.options) == q.options, inspect(q)
@@ -41,7 +41,7 @@ defmodule Learning.Questions.MathTest do
           MapSet.put(kinds, q.type)
       end
 
-    unsolved = MapSet.new(~w(shapes measurement))
+    unsolved = MapSet.new(~w(shapes measurement fractions))
     all = @grades |> Enum.flat_map(&Math.skills/1) |> MapSet.new()
     assert MapSet.equal?(checked, MapSet.difference(all, unsolved))
   end
@@ -82,20 +82,90 @@ defmodule Learning.Questions.MathTest do
     end
   end
 
-  test "the check covers five skills in every grade" do
-    for grade <- @grades, do: assert(length(Math.check_skills(grade)) == 5)
+  test "the first grade check covers every skill in as many questions as Star" do
+    plan = Math.check_plan("first")
+    assert length(plan) == 34
+    assert plan |> Enum.uniq() |> Enum.sort() == "first" |> Math.skills() |> Enum.sort()
+    assert plan |> Enum.frequencies() |> Map.values() |> Enum.uniq() |> Enum.sort() == [2, 4]
+  end
+
+  test "the other checks ask four questions on each of five skills" do
+    for grade <- ~w(kindergarten second) do
+      assert grade |> Math.check_plan() |> Enum.frequencies() |> Map.values() == [4, 4, 4, 4, 4]
+    end
+  end
+
+  test "first grade shapes stay within Florida's list" do
+    for level <- 1..3, _ <- 1..200 do
+      q = Math.generate("shapes", "first", level)
+      refute Enum.join([q.question | q.options], " ") =~ ~r/pentagon|octagon/i, inspect(q)
+    end
+  end
+
+  test "fraction questions match their pictures" do
+    names = %{2 => "One half", 4 => "One fourth"}
+
+    for level <- 1..3, _ <- 1..200 do
+      q = Math.generate("fractions", "first", level)
+
+      case q do
+        %{picture: {:parts, shape, parts, _}} ->
+          assert q.question =~ shape
+          assert q.answer in [names[parts], to_string(parts)], inspect(q)
+
+        %{question: question} ->
+          cond do
+            question =~ "half of it" -> assert q.answer == "2"
+            question =~ "halves" -> assert q.answer == "2"
+            question =~ "fourths" -> assert q.answer == "4"
+            question =~ "Two friends" -> assert q.answer == "One half"
+            question =~ "Four friends" -> assert q.answer == "One fourth"
+            question =~ "biggest" -> assert q.answer == "One half"
+          end
+      end
+    end
   end
 
   defp ints(text),
     do: ~r/\d+/ |> Regex.scan(text) |> List.flatten() |> Enum.map(&String.to_integer/1)
 
-  defp solve(%{type: type}) when type in ~w(shapes measurement), do: nil
+  defp solve(%{type: type}) when type in ~w(shapes measurement fractions), do: nil
 
   defp solve(%{type: type, question: text, options: options} = q) do
     n = ints(text)
 
     result =
       cond do
+        type == "counting" and text =~ "next" ->
+          List.last(n) + Enum.at(n, 1) - hd(n)
+
+        type == "missing_numbers" and text =~ "true" ->
+          [_] = Enum.filter(options, &true?/1)
+          Enum.find(options, &true?/1)
+
+        type == "missing_numbers" ->
+          Enum.find(options, &(text |> String.replace("__", &1) |> true?()))
+
+        type == "length" and text =~ "ribbon" ->
+          hd(n) - List.last(n)
+
+        type == "length" and text =~ "Which pencil" ->
+          {:pencils, rows, nil} = q.picture
+          pick = if text =~ "longest", do: &Enum.max_by/2, else: &Enum.min_by/2
+          rows |> pick.(&elem(&1, 1)) |> elem(0)
+
+        type == "length" ->
+          {:ruler, length, unit, nil} = q.picture
+          assert text =~ unit
+          round(length)
+
+        type == "data" ->
+          chart_answer(text, elem(q.picture, tuple_size(q.picture) - 1))
+
+        type == "comparing" and text =~ "Which list" ->
+          n = Enum.map(options, &ints/1)
+          n |> Enum.find(&(&1 == Enum.sort(&1))) |> Enum.join(", ")
+
         type == "counting" and text =~ "after" ->
           hd(n) + 1
 
@@ -153,6 +223,15 @@ defmodule Learning.Questions.MathTest do
         type == "time" ->
           clock_time(q)
 
+        type == "money" and text =~ "one dollar" ->
+          div(100, coin_value(text))
+
+        type == "money" and text =~ "Which coin" ->
+          Enum.find(options, &(coin_value(&1) == hd(n)))
+
+        type == "money" and is_map_key(q, :picture) ->
+          "#{q.picture |> elem(1) |> Enum.sum()}¢"
+
         type == "money" ->
           "#{money(text, n)}¢"
 
@@ -170,6 +249,40 @@ defmodule Learning.Questions.MathTest do
       end
 
     to_string(result)
+  end
+
+  # Whether an equation such as "8 + 3 = 5 + 6" is true
+  defp true?(equation) do
+    [left, right] = equation |> String.split("=") |> Enum.map(&total/1)
+    left == right
+  end
+
+  defp total(side) do
+    ~r/([+-]?) ?(\d+)/
+    |> Regex.scan(side)
+    |> Enum.map(fn [_, sign, n] -> String.to_integer(sign <> n) end)
+    |> Enum.sum()
+  end
+
+  defp coin_value(text) do
+    text = String.downcase(text)
+
+    Enum.find_value([{"penny", 1}, {"nickel", 5}, {"dime", 10}, {"quarter", 25}], fn {coin, v} ->
+      if text =~ coin, do: v
+    end)
+  end
+
+  defp chart_answer(text, rows) do
+    named = for {name, count} <- rows, text =~ name, do: {:binary.match(text, name), count}
+    counts = named |> Enum.sort() |> Enum.map(&elem(&1, 1))
+
+    cond do
+      text =~ "in all" -> rows |> Enum.map(&elem(&1, 1)) |> Enum.sum()
+      text =~ "How many more" -> hd(counts) - List.last(counts)
+      text =~ "How many" -> hd(counts)
+      text =~ "most" -> rows |> Enum.max_by(&elem(&1, 1)) |> elem(0) |> String.capitalize()
+      text =~ "fewest" -> rows |> Enum.min_by(&elem(&1, 1)) |> elem(0) |> String.capitalize()
+    end
   end
 
   defp digit_value([digit, n]) do

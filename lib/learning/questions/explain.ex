@@ -1,6 +1,7 @@
 defmodule Learning.Questions.Explain do
   @moduledoc """
   Short explanations shown after a miss, each with a picture to draw.
+  Some questions show one of these pictures too.
 
   Pictures are data, drawn by `LearningWeb.PictureComponents`:
 
@@ -8,6 +9,12 @@ defmodule Learning.Questions.Explain do
     * `{:marks, min, max, numbers, answer}` - a number line with dots
     * `{:jumps, points}` - an open number line, not to scale
     * `{:blocks, numbers}` - hundreds, tens and ones blocks
+    * `{:order, numbers, answer}` - numbers in order, not to scale
+    * `{:named_coins, values}` - coins with names, not values
+    * `{:pencils, rows, answer}`, `{:ruler, length, unit, answer}`
+    * `{:parts, shape, parts, shaded}` - a circle or rectangle in equal parts
+    * `{:tally, rows}`, `{:pictograph, emoji, rows}`
+    * `{:plain_shape, name}` - a shape without its corners marked
     * `{:coins, values}`, `{:clock, hour, minute}`, `{:shape, name}`, `{:emoji, text}`
   """
 
@@ -143,6 +150,181 @@ defmodule Learning.Questions.Explain do
 
   def blocks(text, numbers), do: new(text, {:blocks, numbers})
 
+  @doc "Two-digit numbers in order, with the greatest or least marked."
+  def order(sorted, answer, word) do
+    new(
+      "Compare the tens first. If they match, compare the ones. #{answer} is the #{word}.",
+      {:order, sorted, answer}
+    )
+  end
+
+  def order(sorted) do
+    new(
+      "Compare the tens first. If they match, compare the ones. In order: #{Enum.join(sorted, ", ")}.",
+      {:order, sorted, nil}
+    )
+  end
+
+  def symbol(a, b, sign) do
+    word = if sign == ">", do: "more", else: "less"
+    text = "#{a} is #{word} than #{b}. The open side faces the bigger number: #{a} #{sign} #{b}."
+    new(text, {:blocks, [a, b]})
+  end
+
+  def skip_count(from, step) do
+    points = [from, from + step, from + step * 2]
+    new("Count by #{step}s: #{Enum.join(points, ", ")}.", {:jumps, points})
+  end
+
+  def three(a, b, c) do
+    new(
+      "First, #{a} + #{b} = #{a + b}. Then, #{a + b} + #{c} = #{a + b + c}.",
+      {:jumps, [a, a + b, a + b + c]}
+    )
+  end
+
+  def balance(a, b, c) do
+    total = a + b
+    %{picture: picture} = count_up(c, total)
+
+    new(
+      "#{a} + #{b} = #{total}. Count up from #{c} to #{total}. That's #{total - c}.",
+      picture
+    )
+  end
+
+  def true_sum(a, b) do
+    %{text: text, picture: picture} = sum(a, b)
+    new("#{text} So #{a} + #{b} = #{a + b}.", picture)
+  end
+
+  def pencils(rows, answer, word) do
+    side = if word == "longest", do: "furthest", else: "least far"
+
+    new(
+      "They all start at the same place. Pencil #{answer} goes #{side}, so it's the #{word}.",
+      {:pencils, rows, answer}
+    )
+  end
+
+  def ruler(length, unit) do
+    answer = round(length)
+
+    text =
+      if answer == length,
+        do: "The pencil starts at 0 and ends at #{answer}. It's #{answer} #{unit} long.",
+        else: "The pencil ends closest to #{answer}. It's about #{answer} #{unit} long."
+
+    new(text, {:ruler, length, unit, answer})
+  end
+
+  def parts(shape, 2),
+    do: new("2 equal parts are called halves. Each part is one half.", {:parts, shape, 2, 1})
+
+  def parts(shape, 4),
+    do: new("4 equal parts are called fourths. Each part is one fourth.", {:parts, shape, 4, 1})
+
+  def biggest_part(shape) do
+    new(
+      "Fewer pieces means bigger pieces. One half is the biggest.",
+      {:parts, shape, 2, 1}
+    )
+  end
+
+  def half_of_four(shape) do
+    new("Half of 4 pieces is 2 pieces. 2 and 2 make 4.", {:parts, shape, 4, 2})
+  end
+
+  def chart(text, picture), do: new(text, picture)
+
+  @doc """
+  First grade shape questions, limited to the shapes in Florida's standards, as
+  `{question, answer, wrong answers, picture, explanation}`.
+  """
+  def first_grade_shapes(1) do
+    [
+      name("Triangle", ~w(Square Circle Rectangle), "It has 3 sides, so it's a triangle."),
+      name("Square", ~w(Triangle Circle Hexagon), "All 4 sides are the same. It's a square."),
+      name("Rectangle", ~w(Triangle Circle Hexagon), "It has 2 long sides and 2 short sides."),
+      name("Circle", ~w(Triangle Square Rectangle), "It's round, with no corners."),
+      name("Hexagon", ~w(Triangle Square Rectangle), "Count the sides: 6. It's a hexagon."),
+      {"How many sides does a triangle have?", "3", ~w(2 4 5), nil, shape_text("triangle", 3)},
+      {"How many sides does a rectangle have?", "4", ~w(2 3 6), nil, shape_text("rectangle", 4)}
+    ]
+  end
+
+  def first_grade_shapes(2) do
+    [
+      name("Trapezoid", ~w(Triangle Hexagon Square), "It has 4 sides, and the top is shorter."),
+      name("Semicircle", ~w(Circle Triangle Trapezoid), "It's half of a circle: a semicircle."),
+      solid("a ball", "Sphere", ~w(Cube Cone Cylinder), "It's round every way.", "⚽"),
+      solid(
+        "a can of soup",
+        "Cylinder",
+        ~w(Sphere Cube Cone),
+        "It has a circle at each end.",
+        "🥫"
+      ),
+      solid("an ice cream cone", "Cone", ~w(Sphere Cube Cylinder), "It ends in a point.", "🍦"),
+      solid("a number cube", "Cube", ~w(Sphere Cone Cylinder), "All its sides are squares.", "🎲"),
+      solid(
+        "a cereal box",
+        "Rectangular prism",
+        ~w(Sphere Cone Cylinder),
+        "Its sides are rectangles.",
+        "📦"
+      )
+    ]
+  end
+
+  def first_grade_shapes(3) do
+    [
+      {"How many sides does a hexagon have?", "6", ~w(4 5 8), nil, shape_text("hexagon", 6)},
+      {"How many sides does a trapezoid have?", "4", ~w(3 5 6), nil, shape_text("trapezoid", 4)},
+      {"How many faces does a cube have?", "6", ~w(4 8 12), nil,
+       new("Top, bottom, and 4 around the middle. That's 6 faces.", {:emoji, "🎲"})},
+      {"You put 2 squares side by side. What shape do you make?", "Rectangle",
+       ~w(Triangle Circle Hexagon), nil,
+       new("2 squares side by side make a rectangle.", {:parts, "rectangle", 2, 0})},
+      {"You cut a circle in half. What shape is each part?", "Semicircle",
+       ~w(Triangle Square Circle), nil,
+       new("Half of a circle is a semicircle.", {:shape, "semicircle"})},
+      {"You cut a square from corner to corner. What shape is each part?", "Triangle",
+       ~w(Square Circle Rectangle), nil,
+       new("Each part has 3 sides, so it's a triangle.", {:shape, "triangle"})},
+      {"Which solid shape has no flat faces?", "Sphere", ~w(Cube Cone Cylinder), nil,
+       new("A sphere is round every way, like a ball.", {:emoji, "⚽"})}
+    ]
+  end
+
+  defp name(answer, wrong, text) do
+    shape = String.downcase(answer)
+    {"What is this shape?", answer, wrong, {:plain_shape, shape}, new(text, {:shape, shape})}
+  end
+
+  defp solid(thing, answer, wrong, text, emoji) do
+    explanation = new("#{text} That's a #{String.downcase(answer)}.", {:emoji, emoji})
+    {"Which solid shape does #{thing} look like?", answer, wrong, nil, explanation}
+  end
+
+  defp shape_text(shape, sides) do
+    new("Count the sides: #{Enum.join(1..sides, ", ")}.", {:shape, shape})
+  end
+
+  def coin(coin, value), do: new("A #{coin} is worth #{value}¢.", {:coins, [value]})
+
+  def dollar(coin, count) do
+    value = @coins[coin]
+
+    new(
+      "A #{coin} is #{value}¢. It takes #{count} of them to make 100¢, which is one dollar.",
+      {:coins, List.duplicate(value, count)}
+    )
+  end
+
+  def coin_values(coins),
+    do: Enum.flat_map(coins, fn {count, coin} -> List.duplicate(@coins[coin], count) end)
+
   @doc "The value of a list of coins, such as `[{2, \"dime\"}, {3, \"penny\"}]`."
   def coins(coins) do
     parts =
@@ -151,8 +333,7 @@ defmodule Learning.Questions.Explain do
       end)
 
     total = coins |> Enum.map(fn {count, coin} -> count * @coins[coin] end) |> Enum.sum()
-    values = Enum.flat_map(coins, fn {count, coin} -> List.duplicate(@coins[coin], count) end)
-    new("#{parts} Together, that's #{total}¢.", {:coins, values})
+    new("#{parts} Together, that's #{total}¢.", {:coins, coin_values(coins)})
   end
 
   def coin_count(1, coin), do: "1 #{coin}"

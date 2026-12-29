@@ -598,6 +598,26 @@ header p, .header p {
 button, .btn { touch-action: manipulation; }
 .hint-btn { min-height: 44px; font-size: 1rem; }
 
+.coin-named { width: 66px; height: 66px; font-size: 0.8rem; }
+.coin-named.coin-25 { width: 76px; height: 76px; font-size: 0.95rem; }
+.coin-named.coin-10 { width: 56px; height: 56px; }
+.coin-named.coin-1 { width: 60px; height: 60px; }
+.pic-pencil { fill: #FFD93D; stroke: #8A6D00; stroke-width: 2; stroke-linejoin: round; }
+.pic-pencil polygon { fill: #F3D6B0; }
+.pic-marked rect { fill: #58D68D; }
+.pic-ruler { fill: #F5E6C8; stroke: #8A6D3B; stroke-width: 2; }
+.pic-end-line { stroke: #1E8449; stroke-width: 3; stroke-dasharray: 5 4; }
+.pic-part { fill: white; stroke: #3A7BD5; stroke-width: 4; stroke-linejoin: round; }
+.pic-part.pic-shaded { fill: #7FB3F5; }
+.chart { max-width: 440px; margin: 12px auto; border: 2px solid #BBB; border-radius: 12px; background: white; overflow: hidden; }
+.chart-row { display: flex; align-items: center; min-height: 42px; border-bottom: 1px solid #DDD; text-align: left; }
+.chart-row:last-child { border-bottom: none; }
+.chart-row strong { width: 105px; padding: 0 12px; flex-shrink: 0; color: #333; }
+.chart-marks { display: flex; flex-wrap: wrap; gap: 2px; padding: 4px 8px; border-left: 2px solid #BBB; font-size: 1.15rem; }
+.chart-key { padding: 6px 12px; font-size: 0.9rem; font-weight: 700; color: #555; text-align: center; }
+.tally { width: 44px; height: 34px; margin-right: 6px; }
+.tally line { stroke: #333; stroke-width: 3; stroke-linecap: round; }
+
 /* Tablets: bigger text and pictures, with answers two by two */
 @media (min-width: 700px) {
   .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }

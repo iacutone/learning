@@ -95,6 +95,10 @@ defmodule LearningWeb.PracticeLive do
             hour={elem(@question.clock, 0)}
             minute={elem(@question.clock, 1)}
           />
+          <.picture
+            :if={@question[:picture] && !(@answer && !@answer.correct)}
+            picture={@question.picture}
+          />
           <div class="question-text">{@question.question}</div>
 
           <div :if={!@answer}>
