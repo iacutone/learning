@@ -1,6 +1,8 @@
 defmodule Learning.Questions.MathTest do
   use ExUnit.Case, async: true
 
+  import Phoenix.LiveViewTest, only: [render_component: 2]
+
   alias Learning.Questions.Math
 
   @grades ~w(kindergarten first second)
@@ -41,13 +43,13 @@ defmodule Learning.Questions.MathTest do
           MapSet.put(kinds, q.type)
       end
 
-    unsolved = MapSet.new(~w(shapes measurement fractions))
+    unsolved = MapSet.new(~w(shapes fractions))
     all = @grades |> Enum.flat_map(&Math.skills/1) |> MapSet.new()
     assert MapSet.equal?(checked, MapSet.difference(all, unsolved))
   end
 
   test "addition and subtraction stay within the grade's range" do
-    limits = %{"kindergarten" => 10, "first" => 98, "second" => 99}
+    limits = %{"kindergarten" => 10, "first" => 98, "second" => 999}
 
     for {grade, limit} <- limits, skill <- ~w(addition subtraction), level <- 1..3, _ <- 1..200 do
       q = Math.generate(skill, grade, level)
@@ -82,16 +84,23 @@ defmodule Learning.Questions.MathTest do
     end
   end
 
-  test "the first grade check covers every skill in as many questions as Star" do
-    plan = Math.check_plan("first")
-    assert length(plan) == 34
-    assert plan |> Enum.uniq() |> Enum.sort() == "first" |> Math.skills() |> Enum.sort()
-    assert plan |> Enum.frequencies() |> Map.values() |> Enum.uniq() |> Enum.sort() == [2, 4]
+  test "every check covers every skill in as many questions as Star" do
+    for grade <- @grades do
+      plan = Math.check_plan(grade)
+      assert length(plan) == 34
+      assert plan |> Enum.uniq() |> Enum.sort() == grade |> Math.skills() |> Enum.sort()
+      assert plan |> Enum.frequencies() |> Map.values() |> Enum.uniq() |> Enum.sort() == [2, 4]
+    end
   end
 
-  test "the other checks ask four questions on each of five skills" do
-    for grade <- ~w(kindergarten second) do
-      assert grade |> Math.check_plan() |> Enum.frequencies() |> Map.values() == [4, 4, 4, 4, 4]
+  test "shapes with counted sides are drawn with that many corners" do
+    for {shape, count} <- [{"triangle", 3}, {"pentagon", 5}, {"hexagon", 6}, {"octagon", 8}] do
+      html =
+        render_component(&LearningWeb.PictureComponents.picture/1,
+          picture: {:shape, shape}
+        )
+
+      assert html |> String.split("<circle") |> length() == count + 1
     end
   end
 
@@ -103,10 +112,10 @@ defmodule Learning.Questions.MathTest do
   end
 
   test "fraction questions match their pictures" do
-    names = %{2 => "One half", 4 => "One fourth"}
+    names = %{2 => "One half", 3 => "One third", 4 => "One fourth"}
 
-    for level <- 1..3, _ <- 1..200 do
-      q = Math.generate("fractions", "first", level)
+    for grade <- ~w(first second), level <- 1..3, _ <- 1..200 do
+      q = Math.generate("fractions", grade, level)
 
       case q do
         %{picture: {:parts, shape, parts, _}} ->
@@ -118,6 +127,8 @@ defmodule Learning.Questions.MathTest do
             question =~ "half of it" -> assert q.answer == "2"
             question =~ "halves" -> assert q.answer == "2"
             question =~ "fourths" -> assert q.answer == "4"
+            question =~ "thirds" -> assert q.answer == "3"
+            question =~ "Three friends" -> assert q.answer == "One third"
             question =~ "Two friends" -> assert q.answer == "One half"
             question =~ "Four friends" -> assert q.answer == "One fourth"
             question =~ "biggest" -> assert q.answer == "One half"
@@ -129,7 +140,10 @@ defmodule Learning.Questions.MathTest do
   defp ints(text),
     do: ~r/\d+/ |> Regex.scan(text) |> List.flatten() |> Enum.map(&String.to_integer/1)
 
-  defp solve(%{type: type}) when type in ~w(shapes measurement fractions), do: nil
+  defp solve(%{type: type}) when type in ~w(shapes fractions), do: nil
+
+  defp solve(%{type: "measurement", picture: {:cubes, n, false}}), do: to_string(n)
+  defp solve(%{type: "measurement", level: 2}), do: nil
 
   defp solve(%{type: type, question: text, options: options} = q) do
     n = ints(text)
@@ -138,6 +152,9 @@ defmodule Learning.Questions.MathTest do
       cond do
         type == "counting" and text =~ "next" ->
           List.last(n) + Enum.at(n, 1) - hd(n)
+
+        type == "missing_numbers" and text =~ "how many more" ->
+          List.last(n) - hd(n)
 
         type == "missing_numbers" and text =~ "true" ->
           [_] = Enum.filter(options, &true?/1)
@@ -149,7 +166,42 @@ defmodule Learning.Questions.MathTest do
         type == "length" and text =~ "ribbon" ->
           hd(n) - List.last(n)
 
-        type == "length" and text =~ "Which pencil" ->
+        type == "counting_objects" ->
+          {:objects, _, count, false} = q.picture
+          count
+
+        type == "positions" ->
+          position(text, elem(q.picture, 1))
+
+        type == "place_value" and text =~ "and how many more" ->
+          hd(n) - 10
+
+        type == "place_value" and text =~ "10 and" ->
+          Enum.sum(n)
+
+        type == "place_value" and text =~ "10 + __" ->
+          hd(n) - 10
+
+        type == "place_value" and text =~ "+" ->
+          Enum.sum(n)
+
+        type == "place_value" and text =~ "Round" ->
+          round(hd(n) / 10) * 10
+
+        type == "place_value" and text =~ "more than" ->
+          Enum.sum(n)
+
+        type == "place_value" and text =~ "less than" ->
+          List.last(n) - hd(n)
+
+        type == "word_problems" and text =~ "wants" ->
+          List.last(n) - hd(n)
+
+        text =~ "perimeter" ->
+          {:perimeter, long, short} = q.picture
+          long + short + long + short
+
+        text =~ "Which pencil" ->
           {:pencils, rows, nil} = q.picture
           pick = if text =~ "longest", do: &Enum.max_by/2, else: &Enum.min_by/2
           rows |> pick.(&elem(&1, 1)) |> elem(0)
@@ -202,12 +254,6 @@ defmodule Learning.Questions.MathTest do
         type == "place_value" and text =~ "Which number has" ->
           Integer.undigits(n)
 
-        type == "place_value" and text =~ "more than" ->
-          List.last(n) + 10
-
-        type == "place_value" and text =~ "less than" ->
-          List.last(n) - 10
-
         type == "place_value" ->
           digit_value(n)
 
@@ -235,10 +281,7 @@ defmodule Learning.Questions.MathTest do
         type == "money" ->
           "#{money(text, n)}¢"
 
-        type == "skip_counting" ->
-          List.last(n) + Enum.at(n, 1) - hd(n)
-
-        type == "equal_groups" ->
+        type == "equal_groups" and n != [] ->
           Enum.product(n)
 
         text =~ "even" ->
@@ -262,6 +305,21 @@ defmodule Learning.Questions.MathTest do
     |> Regex.scan(side)
     |> Enum.map(fn [_, sign, n] -> String.to_integer(sign <> n) end)
     |> Enum.sum()
+  end
+
+  defp position(text, line) do
+    animals = %{"dog" => "🐶", "cat" => "🐱", "rabbit" => "🐰", "frog" => "🐸", "pig" => "🐷"}
+    positions = ~w(first second third fourth fifth)
+
+    case Enum.find_index(positions, &(text =~ &1)) do
+      nil ->
+        {_, emoji} = Enum.find(animals, fn {name, _} -> text =~ name end)
+        positions |> Enum.at(Enum.find_index(line, &(&1 == emoji))) |> String.capitalize()
+
+      index ->
+        {name, _} = Enum.find(animals, fn {_, emoji} -> emoji == Enum.at(line, index) end)
+        String.capitalize(name)
+    end
   end
 
   defp coin_value(text) do
@@ -292,6 +350,13 @@ defmodule Learning.Questions.MathTest do
 
   defp clock_time(%{clock: {hour, minute}}),
     do: Calendar.strftime(Time.new!(rem(hour, 12), minute, 0), "%-I:%M")
+
+  defp clock_time(%{question: "Which clock time means quarter " <> rest}) do
+    [word, hour] = rest |> String.trim_trailing("?") |> String.split(" ")
+    minutes = if word == "past", do: 15, else: -15
+    hour = hour |> String.to_integer() |> rem(12)
+    hour |> Time.new!(0, 0) |> Time.add(minutes, :minute) |> Calendar.strftime("%-I:%M")
+  end
 
   defp clock_time(%{question: "Which clock time means half past " <> hour}),
     do: "#{String.trim_trailing(hour, "?")}:30"

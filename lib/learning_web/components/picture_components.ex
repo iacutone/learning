@@ -271,6 +271,109 @@ defmodule LearningWeb.PictureComponents do
     """
   end
 
+  def picture(%{picture: {:bar_graph, rows}} = assigns) do
+    assigns = assign(assigns, rows: Enum.with_index(rows), bottom: length(rows) * 30 + 6)
+
+    ~H"""
+    <svg class="picture" viewBox={"0 0 320 #{@bottom + 20}"} aria-hidden="true">
+      <g :for={n <- 0..10}>
+        <line x1={86 + n * 22} y1="2" x2={86 + n * 22} y2={@bottom} class="pic-grid" />
+        <text x={86 + n * 22} y={@bottom + 15} class="pic-label">{n}</text>
+      </g>
+      <g :for={{{name, count}, index} <- @rows}>
+        <text x="80" y={index * 30 + 24} class="pic-label pic-row">{String.capitalize(name)}</text>
+        <rect x="86" y={index * 30 + 8} width={count * 22} height="22" class="pic-bar" />
+      </g>
+    </svg>
+    """
+  end
+
+  def picture(%{picture: {:objects, emoji, count, numbered}} = assigns) do
+    assigns = assign(assigns, emoji: emoji, count: count, numbered: numbered)
+
+    ~H"""
+    <div class="objects" aria-hidden="true">
+      <span :for={n <- 1..@count}>{@emoji}<small :if={@numbered}>{n}</small></span>
+    </div>
+    """
+  end
+
+  def picture(%{picture: {:line_up, emojis, marked}} = assigns) do
+    assigns = assign(assigns, emojis: Enum.with_index(emojis), marked: marked)
+
+    ~H"""
+    <div class="line-up" aria-hidden="true">
+      <span>🚩</span>
+      <span :for={{emoji, index} <- @emojis} class={index == @marked && "line-up-marked"}>{emoji}</span>
+    </div>
+    """
+  end
+
+  def picture(%{picture: {:cubes, count, numbered}} = assigns) do
+    assigns = assign(assigns, count: count, numbered: numbered)
+
+    ~H"""
+    <svg class="picture" viewBox="0 0 320 70" aria-hidden="true">
+      <.pencil x={10} y={4} length={@count * 32} marked={false} />
+      <g :for={n <- 0..(@count - 1)}>
+        <rect x={10 + n * 32} y="34" width="32" height="32" class="pic-cube" />
+        <text :if={@numbered} x={26 + n * 32} y="56" class="pic-label pic-bold">{n + 1}</text>
+      </g>
+    </svg>
+    """
+  end
+
+  def picture(%{picture: {:perimeter, long, short}} = assigns) do
+    assigns = assign(assigns, long: long, short: short)
+
+    ~H"""
+    <svg class="picture picture-shape" viewBox="0 0 200 130" aria-hidden="true">
+      <rect x="32" y="24" width="136" height="80" class="pic-shape" />
+      <text x="100" y="18" class="pic-label pic-bold">{@long}</text>
+      <text x="100" y="124" class="pic-label pic-bold">{@long}</text>
+      <text x="18" y="70" class="pic-label pic-bold">{@short}</text>
+      <text x="182" y="70" class="pic-label pic-bold">{@short}</text>
+    </svg>
+    """
+  end
+
+  def picture(%{picture: {:groups, emoji, groups, size}} = assigns) do
+    assigns = assign(assigns, emoji: emoji, groups: groups, size: size)
+
+    ~H"""
+    <div class="groups" aria-hidden="true">
+      <div :for={_ <- 1..@groups}>{String.duplicate(@emoji, @size)}</div>
+    </div>
+    """
+  end
+
+  def picture(%{picture: {:pairs, count}} = assigns) do
+    assigns = assign(assigns, count: count)
+
+    ~H"""
+    <div class="pairs" aria-hidden="true">
+      <span :for={n <- 1..@count} class={n == @count && rem(n, 2) == 1 && "pair-left-over"}></span>
+    </div>
+    """
+  end
+
+  def picture(%{picture: {:symmetry, shape}} = assigns) do
+    lines =
+      %{
+        "square" => [{80, 4, 80, 116}, {24, 60, 136, 60}, {24, 4, 136, 116}, {136, 4, 24, 116}],
+        "rectangle" => [{80, 16, 80, 108}, {2, 62, 158, 62}]
+      }[shape]
+
+    assigns = assign(assigns, lines: lines, corners: corners(shape))
+
+    ~H"""
+    <svg class="picture picture-shape" viewBox="0 0 160 120" aria-hidden="true">
+      <polygon points={Enum.map_join(@corners, " ", fn {x, y} -> "#{x},#{y}" end)} class="pic-shape" />
+      <line :for={{x1, y1, x2, y2} <- @lines} x1={x1} y1={y1} x2={x2} y2={y2} class="pic-end-line" />
+    </svg>
+    """
+  end
+
   def picture(%{picture: {:pictograph, emoji, rows}} = assigns) do
     assigns = assign(assigns, emoji: emoji, rows: rows)
 
@@ -361,6 +464,14 @@ defmodule LearningWeb.PictureComponents do
   defp bundles(count) when count > 5, do: [5 | bundles(count - 5)]
   defp bundles(count), do: [count]
 
+  # Corners of a shape with equal sides, turned by some degrees
+  defp regular(sides, turn) do
+    for n <- 0..(sides - 1) do
+      radians = (n * 360 / sides + turn) * :math.pi() / 180
+      {Float.round(80 + 52 * :math.sin(radians), 1), Float.round(62 - 52 * :math.cos(radians), 1)}
+    end
+  end
+
   # A slice of a circle, in degrees clockwise from the top
   defp slice(start, size) do
     [{x1, y1}, {x2, y2}] =
@@ -374,6 +485,8 @@ defmodule LearningWeb.PictureComponents do
     "M 80 60 L #{x1} #{y1} A 52 52 0 0 1 #{x2} #{y2} Z"
   end
 
+  defp corners("pentagon"), do: regular(5, 0)
+  defp corners("octagon"), do: regular(8, 22.5)
   defp corners("hexagon"), do: [{52, 12}, {108, 12}, {136, 60}, {108, 108}, {52, 108}, {24, 60}]
   defp corners("trapezoid"), do: [{50, 20}, {110, 20}, {146, 100}, {14, 100}]
   defp corners("triangle"), do: [{80, 14}, {136, 106}, {24, 106}]

@@ -69,9 +69,9 @@ defmodule LearningWeb.CheckLive do
           <strong>For grown-ups:</strong>
           Read the questions aloud if that helps, but let your child choose. The questions get
           harder or easier as they go, so some will feel too hard. If they don't know, ask for
-          their best guess, because the Star test needs an answer too. First grade has {Practice.check_length(
+          their best guess, because the Star test needs an answer too. There are {Practice.check_length(
             "first"
-          )} questions and the others have {Practice.check_length("second")}.
+          )} questions, as many as on the Star test.
         </div>
         <div style="display: flex; flex-direction: column; gap: 15px; max-width: 350px; margin: 0 auto;">
           <button

@@ -91,7 +91,7 @@ defmodule Learning.PracticeTest do
       plan = fn missed -> Practice.start_practice(check_missing(missed)).plan end
 
       assert Enum.count(plan.(["time"]), &(&1 == "time")) == 6
-      all = Learning.Questions.Math.check_skills("first")
+      all = Learning.Questions.Math.skills("first")
       assert all |> plan.() |> Enum.uniq() |> length() == 3
       assert [] |> plan.() |> Enum.uniq() |> length() == 10
     end
@@ -163,11 +163,15 @@ defmodule Learning.PracticeTest do
     end
 
     test "a solid skill in a check always has a right answer at level 3" do
+      plan = Learning.Questions.Math.check_plan("second")
+      addition = for {"addition", index} <- Enum.with_index(plan), do: index + 1
+      assert length(addition) == 4
+
       for wrong <- 0..4 do
         check =
           "second"
           |> Practice.start_check(nil)
-          |> finish(&if(div(&1.position - 1, 5) + 1 == wrong, do: nil, else: &1.answer))
+          |> finish(&if(&1.position == Enum.at([0 | addition], wrong), do: nil, else: &1.answer))
 
         assert Enum.all?(Practice.current_results(check), &(&1.status == :solid))
       end

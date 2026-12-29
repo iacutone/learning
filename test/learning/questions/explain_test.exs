@@ -5,7 +5,7 @@ defmodule Learning.Questions.ExplainTest do
 
   alias Learning.Questions.Math
 
-  for grade <- ~w(kindergarten first second), skill <- Math.check_skills(grade), level <- 1..3 do
+  for grade <- ~w(kindergarten first second), skill <- Math.skills(grade), level <- 1..3 do
     test "#{grade} #{skill} level #{level} gets a picture that matches its answer" do
       for _ <- 1..100 do
         q = Math.generate(unquote(skill), unquote(grade), unquote(level))
@@ -65,6 +65,9 @@ defmodule Learning.Questions.ExplainTest do
 
   defp matches?({:coins, values}, q), do: Enum.sum(values) == number(q.answer)
 
+  defp matches?({:order, [a, b], nil}, %{question: "Which sign" <> _} = q),
+    do: a < b and q.question =~ to_string(a) and q.question =~ to_string(b)
+
   defp matches?({:order, sorted, nil}, q), do: q.answer == Enum.join(sorted, ", ")
 
   defp matches?({:order, sorted, answer}, q),
@@ -77,10 +80,18 @@ defmodule Learning.Questions.ExplainTest do
     do: number(q.answer) == answer and {:ruler, length, unit, nil} == q.picture
 
   defp matches?({:tally, _}, q), do: q.picture == q.explain.picture
+  defp matches?({:bar_graph, _}, q), do: q.picture == q.explain.picture
+  defp matches?({:objects, emoji, n, true}, q), do: q.picture == {:objects, emoji, n, false}
+  defp matches?({:line_up, line, _}, q), do: q.picture == {:line_up, line, nil}
+  defp matches?({:cubes, n, true}, q), do: n == number(q.answer)
+  defp matches?({:perimeter, _, _} = picture, q), do: q.picture == picture
+  defp matches?({:groups, _, groups, size}, q), do: groups * size == number(q.answer)
+  defp matches?({:pairs, n}, q), do: n == number(q.answer)
+  defp matches?({:symmetry, shape}, q), do: q.question =~ shape
   defp matches?({:pictograph, _, _}, q), do: q.picture == q.explain.picture
 
   defp matches?({:parts, shape, parts, _}, _q),
-    do: shape in ~w(circle rectangle) and parts in [2, 4]
+    do: shape in ~w(circle rectangle) and parts in 2..4
 
   defp matches?({:clock, hour, minute}, q) do
     q.answer == "#{hour}:#{minute |> to_string() |> String.pad_leading(2, "0")}"

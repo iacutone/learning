@@ -90,7 +90,7 @@ defmodule Learning.Practice do
     history = history(check.id)
 
     # Checks from before a skill was added have no answers for it.
-    for skill <- Math.check_skills(check.grade),
+    for skill <- Math.skills(check.grade),
         answers = history |> Enum.filter(&(&1.skill == skill)) |> Enum.take(-4),
         answers != [] do
       [result] = skill_results(answers)

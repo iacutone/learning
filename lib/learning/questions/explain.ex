@@ -13,7 +13,10 @@ defmodule Learning.Questions.Explain do
     * `{:named_coins, values}` - coins with names, not values
     * `{:pencils, rows, answer}`, `{:ruler, length, unit, answer}`
     * `{:parts, shape, parts, shaded}` - a circle or rectangle in equal parts
-    * `{:tally, rows}`, `{:pictograph, emoji, rows}`
+    * `{:tally, rows}`, `{:pictograph, emoji, rows}`, `{:bar_graph, rows}`
+    * `{:objects, emoji, count, numbered}`, `{:line_up, emojis, marked_index}`
+    * `{:cubes, count, numbered}`, `{:perimeter, long, short}`
+    * `{:groups, emoji, groups, size}`, `{:pairs, count}`, `{:symmetry, shape}`
     * `{:plain_shape, name}` - a shape without its corners marked
     * `{:coins, values}`, `{:clock, hour, minute}`, `{:shape, name}`, `{:emoji, text}`
   """
@@ -90,6 +93,12 @@ defmodule Learning.Questions.Explain do
   def sum(a, b) when a + b <= 20,
     do: new("Start at #{a}. Jump ahead #{b}. You land on #{a + b}.", line(a, a + b))
 
+  # Hundreds, then tens, then ones
+  def sum(a, b) when a >= 100 do
+    points = Enum.scan([a | place_values(b)], &(&2 + &1))
+    new("Add #{list(place_values(b))} to #{a}: #{list(tl(points))}.", {:jumps, points})
+  end
+
   def sum(a, b) do
     ones = rem(a, 10) + rem(b, 10)
 
@@ -119,6 +128,11 @@ defmodule Learning.Questions.Explain do
 
   def difference(a, b) when b < 10,
     do: new("Start at #{a}. Jump back #{b}. You land on #{a - b}.", {:jumps, [a, a - b]})
+
+  def difference(a, b) when a >= 100 do
+    points = Enum.scan([a | place_values(b)], &(&2 - &1))
+    new("Take #{list(place_values(b))} away from #{a}: #{list(tl(points))}.", {:jumps, points})
+  end
 
   def difference(a, b), do: count_up(b, a)
 
@@ -150,10 +164,10 @@ defmodule Learning.Questions.Explain do
 
   def blocks(text, numbers), do: new(text, {:blocks, numbers})
 
-  @doc "Two-digit numbers in order, with the greatest or least marked."
+  @doc "Two- or three-digit numbers in order, with the greatest or least marked."
   def order(sorted, answer, word) do
     new(
-      "Compare the tens first. If they match, compare the ones. #{answer} is the #{word}.",
+      "#{compare_places(answer)} #{answer} is the #{word}.",
       {:order, sorted, answer}
     )
   end
@@ -168,8 +182,14 @@ defmodule Learning.Questions.Explain do
   def symbol(a, b, sign) do
     word = if sign == ">", do: "more", else: "less"
     text = "#{a} is #{word} than #{b}. The open side faces the bigger number: #{a} #{sign} #{b}."
-    new(text, {:blocks, [a, b]})
+    picture = if a >= 100, do: {:order, Enum.sort([a, b]), nil}, else: {:blocks, [a, b]}
+    new(text, picture)
   end
+
+  defp compare_places(n) when n >= 100,
+    do: "Compare the hundreds first. If they match, compare the tens, then the ones."
+
+  defp compare_places(_n), do: "Compare the tens first. If they match, compare the ones."
 
   def skip_count(from, step) do
     points = [from, from + step, from + step * 2]
@@ -221,6 +241,9 @@ defmodule Learning.Questions.Explain do
   def parts(shape, 2),
     do: new("2 equal parts are called halves. Each part is one half.", {:parts, shape, 2, 1})
 
+  def parts(shape, 3),
+    do: new("3 equal parts are called thirds. Each part is one third.", {:parts, shape, 3, 1})
+
   def parts(shape, 4),
     do: new("4 equal parts are called fourths. Each part is one fourth.", {:parts, shape, 4, 1})
 
@@ -236,6 +259,131 @@ defmodule Learning.Questions.Explain do
   end
 
   def chart(text, picture), do: new(text, picture)
+
+  def objects(emoji, name, n),
+    do: new("Count each one once. There are #{n} #{name}.", {:objects, emoji, n, true})
+
+  def position(line, index, animal, positions) do
+    words = Enum.map(positions, &String.downcase/1)
+    animal = String.downcase(animal)
+
+    new(
+      "Start at the flag: #{Enum.join(words, ", ")}. The #{animal} is #{List.last(words)}.",
+      {:line_up, line, index}
+    )
+  end
+
+  def cubes(n), do: new("Count the cubes. The pencil is #{n} cubes long.", {:cubes, n, true})
+
+  def perimeter(long, short) do
+    new(
+      "Add all 4 sides: #{long} + #{short} + #{long} + #{short} = #{2 * (long + short)}.",
+      {:perimeter, long, short}
+    )
+  end
+
+  def groups(emoji, groups, size) do
+    sum = List.duplicate(size, groups) |> Enum.join(" + ")
+    new("#{groups} groups of #{size}: #{sum} = #{groups * size}.", {:groups, emoji, groups, size})
+  end
+
+  def pairs(2), do: new("2 makes 1 pair with none left over, so it's even.", {:pairs, 2})
+
+  def pairs(n) when rem(n, 2) == 0,
+    do: new("#{n} makes #{div(n, 2)} pairs with none left over, so it's even.", {:pairs, n})
+
+  def pairs(n), do: new("#{n} makes pairs with 1 left over, so it's odd.", {:pairs, n})
+
+  def round(n, answer, other) do
+    text =
+      if rem(n, 10) == 5,
+        do: "#{n} is right in the middle, so go up to #{answer}.",
+        else: "#{n} is closer to #{answer} than to #{other}."
+
+    new(text, {:marks, min(answer, other), max(answer, other), [n, answer], answer})
+  end
+
+  def hundred_step(from, to) do
+    word = if to > from, do: "more", else: "less"
+
+    new(
+      "The hundreds digit changes from #{div(from, 100)} to #{div(to, 100)}. The tens and ones stay the same, " <>
+        "so 100 #{word} is #{to}.",
+      {:jumps, [from, to]}
+    )
+  end
+
+  def quarter_hour(clock_hour, 15, words, hour) do
+    new(
+      "A quarter of an hour is 15 minutes. #{String.capitalize(words)} #{hour} is #{clock_hour}:15.",
+      {:clock, clock_hour, 15}
+    )
+  end
+
+  def quarter_hour(clock_hour, 45, words, hour) do
+    new(
+      "15 minutes before #{hour}:00 is #{clock_hour}:45. That's #{words} #{hour}.",
+      {:clock, clock_hour, 45}
+    )
+  end
+
+  @doc "Shapes to name from a picture, in the same form as `first_grade_shapes/1`."
+  def kindergarten_shapes do
+    [
+      name("Triangle", ~w(Square Circle Rectangle), "It has 3 sides, so it's a triangle."),
+      name("Square", ~w(Triangle Circle Sphere), "It has 4 sides, all the same length."),
+      name("Rectangle", ~w(Triangle Circle Cone), "It has 2 long sides and 2 short sides."),
+      name("Circle", ~w(Triangle Square Rectangle), "It's round, with no corners.")
+    ]
+  end
+
+  @doc "Second grade shape questions, in the same form as `first_grade_shapes/1`."
+  def second_grade_shapes(1) do
+    [
+      name("Pentagon", ~w(Hexagon Octagon Triangle), "Count the sides: 5. It's a pentagon."),
+      name("Hexagon", ~w(Pentagon Octagon Square), "Count the sides: 6. It's a hexagon."),
+      name("Octagon", ~w(Pentagon Hexagon Square), "Count the sides: 8. It's an octagon."),
+      name("Square", ~w(Pentagon Triangle Hexagon), "It has 4 sides, all the same length."),
+      name("Triangle", ~w(Pentagon Square Hexagon), "It has 3 sides, so it's a triangle.")
+    ]
+  end
+
+  def second_grade_shapes(2) do
+    [
+      {"How many sides does a pentagon have?", "5", ~w(4 6 8), nil, shape_text("pentagon", 5)},
+      {"How many sides does a hexagon have?", "6", ~w(4 5 8), nil, shape_text("hexagon", 6)},
+      {"How many sides does an octagon have?", "8", ~w(5 6 7), nil, shape_text("octagon", 8)},
+      {"How many vertices does a triangle have?", "3", ~w(2 4 6), nil, vertices("triangle", 3)},
+      {"How many vertices does a rectangle have?", "4", ~w(2 3 5), nil, vertices("rectangle", 4)},
+      {"How many vertices does a pentagon have?", "5", ~w(4 6 8), nil, vertices("pentagon", 5)}
+    ]
+  end
+
+  def second_grade_shapes(3) do
+    [
+      {"Which shape has 4 equal sides and 4 square corners?", "Square",
+       ~w(Rectangle Pentagon Triangle), nil,
+       new("A square has 4 equal sides.", {:shape, "square"})},
+      {"Which shape has 2 more sides than a square?", "Hexagon", ~w(Pentagon Octagon Triangle),
+       nil, new("A square has 4 sides. 4 + 2 = 6, so it's a hexagon.", {:shape, "hexagon"})},
+      {"Which shape has 1 more side than a square?", "Pentagon", ~w(Hexagon Octagon Triangle),
+       nil, new("A square has 4 sides. 4 + 1 = 5, so it's a pentagon.", {:shape, "pentagon"})},
+      {"Which shape has no straight sides?", "Circle", ~w(Triangle Octagon Square), nil,
+       new("A circle is curved all the way around.", {:shape, "circle"})},
+      {"How many lines of symmetry does a square have?", "4", ~w(1 2 3), nil,
+       new("You can fold a square in half 4 ways so both sides match.", {:symmetry, "square"})},
+      {"How many lines of symmetry does this rectangle have?", "2", ~w(1 3 4),
+       {:plain_shape, "rectangle"},
+       new("You can fold it in half 2 ways so both sides match.", {:symmetry, "rectangle"})}
+    ]
+  end
+
+  defp vertices(shape, count) do
+    new(
+      "Vertices are corners. Count the dots: #{Enum.join(1..count, ", ")}.",
+      {:shape, shape}
+    )
+  end
 
   @doc """
   First grade shape questions, limited to the shapes in Florida's standards, as
@@ -360,6 +508,16 @@ defmodule Learning.Questions.Explain do
       {:clock, hour, minute}
     )
   end
+
+  # 243 is [200, 40, 3]
+  defp place_values(n),
+    do:
+      Enum.reject(
+        [div(n, 100) * 100, n |> rem(100) |> div(10) |> Kernel.*(10), rem(n, 10)],
+        &(&1 == 0)
+      )
+
+  defp list(numbers), do: Enum.join(numbers, ", ")
 
   defp new(text, picture), do: %{text: text, picture: picture}
 
