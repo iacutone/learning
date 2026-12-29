@@ -39,7 +39,7 @@ defmodule LearningWeb.CheckLive do
 
   def handle_event("answer", %{"position" => position} = params, socket) do
     session =
-      Practice.answer_check(
+      Practice.answer_question(
         socket.assigns.session,
         String.to_integer(position),
         params["answer"]

@@ -10,7 +10,7 @@ defmodule Learning.PracticeTest do
   defp finish(session, picker) do
     case Practice.next_question(session) do
       nil -> session
-      q -> session |> Practice.answer_check(q.position, picker.(q)) |> finish(picker)
+      q -> session |> Practice.answer_question(q.position, picker.(q)) |> finish(picker)
     end
   end
 
@@ -58,10 +58,10 @@ defmodule Learning.PracticeTest do
       session = Practice.start_check("first", nil)
       q = Practice.next_question(session)
 
-      assert Practice.answer_check(session, 1, "not an option").answers == []
-      assert [_] = Practice.answer_check(session, 1, q.answer).answers
-      assert [%{correct: true}] = Practice.answer_check(session, 1, nil).answers
-      assert [_] = Practice.answer_check(session, 5, nil).answers
+      assert Practice.answer_question(session, 1, "not an option").answers == []
+      assert [_] = Practice.answer_question(session, 1, q.answer).answers
+      assert [%{correct: true}] = Practice.answer_question(session, 1, nil).answers
+      assert [_] = Practice.answer_question(session, 5, nil).answers
     end
 
     test "records the mistake behind a wrong answer" do
@@ -70,7 +70,100 @@ defmodule Learning.PracticeTest do
       {option, mistake} = Enum.at(q.mistakes, 0)
 
       assert [%{correct: false, picked: ^option, mistake: ^mistake}] =
-               Practice.answer_check(session, 1, option).answers
+               Practice.answer_question(session, 1, option).answers
+    end
+  end
+
+  describe "practice after a check" do
+    # A finished check that only misses the given skills
+    defp check_missing(skills, user \\ nil) do
+      "first"
+      |> Practice.start_check(user)
+      |> finish(&if(&1.type in skills, do: nil, else: &1.answer))
+    end
+
+    test "is mostly the weak skills, starting and ending with a solid one" do
+      practice = ~w(time addition) |> check_missing() |> Practice.start_practice()
+
+      assert length(practice.plan) == 10
+      assert %{"time" => 4, "addition" => 4} = Enum.frequencies(practice.plan)
+      refute List.first(practice.plan) in ~w(time addition)
+      refute List.last(practice.plan) in ~w(time addition)
+    end
+
+    test "covers one weak skill, every skill, or no weak skills" do
+      plan = fn missed -> Practice.start_practice(check_missing(missed)).plan end
+
+      assert Enum.count(plan.(["time"]), &(&1 == "time")) == 6
+      all = Learning.Questions.Math.check_skills("first")
+      assert all |> plan.() |> Enum.uniq() |> length() == 3
+      assert [] |> plan.() |> Enum.frequencies() |> Map.values() == [2, 2, 2, 2, 2]
+    end
+
+    test "all right takes ten new questions" do
+      check = check_missing(["time"])
+      practice = check |> Practice.start_practice() |> finish(&right/1)
+
+      assert practice.completed_at
+      assert length(practice.answers) == 10
+
+      keys = Enum.map(check.answers ++ practice.answers, &Learning.Questions.Math.key/1)
+      assert Enum.uniq(keys) == keys
+    end
+
+    test "a miss brings one similar question, then moves on" do
+      practice = ["time"] |> check_missing() |> Practice.start_practice()
+      first = Practice.next_question(practice)
+      assert %{slot: 1, retry: false} = first
+
+      practice = Practice.answer_question(practice, 1, nil)
+      again = Practice.next_question(practice)
+      assert %{slot: 1, retry: true, position: 2} = again
+      assert {again.type, again.level} == {first.type, first.level}
+      refute again.question == first.question
+
+      practice = Practice.answer_question(practice, 2, nil)
+      assert %{slot: 2, retry: false} = Practice.next_question(practice)
+
+      practice = finish(practice, &unknown/1)
+      assert practice.completed_at
+      assert length(practice.answers) == 20
+    end
+
+    test "moves up a level only after two right in a row" do
+      practice = ["time"] |> check_missing() |> Practice.start_practice() |> finish(&right/1)
+
+      assert for(a <- practice.answers, a.skill == "time", do: a.level) == [1, 1, 2, 2, 3, 3]
+    end
+
+    test "carries on with unfinished practice, then plans from the newest answers" do
+      check = check_missing(["time"])
+      practice = Practice.start_practice(check)
+      assert Practice.start_practice(check).id == practice.id
+
+      finish(practice, &if(&1.type == "time", do: &1.answer, else: nil))
+      next = Practice.start_practice(check)
+      refute next.id == practice.id
+      assert Enum.count(next.plan, &(&1 == "time")) < 6
+    end
+
+    test "records hints" do
+      practice = ["time"] |> check_missing() |> Practice.start_practice()
+      q = Practice.next_question(practice)
+      assert [%{hint_used: true}] = Practice.answer_question(practice, 1, q.answer, true).answers
+    end
+
+    test "is private, and is claimed along with its check" do
+      [owner, other] = [user_fixture(), user_fixture()]
+      saved = ["time"] |> check_missing(owner) |> Practice.start_practice()
+      refute Practice.get_session(saved.id, nil)
+      refute Practice.get_session(saved.id, other)
+
+      check = check_missing(["time"])
+      practice = Practice.start_practice(check)
+      Practice.claim_session(check.id, owner)
+      refute Practice.get_session(practice.id, nil)
+      assert Practice.get_session(practice.id, owner)
     end
   end
 
@@ -97,7 +190,7 @@ defmodule Learning.PracticeTest do
     test "old guest sessions are deleted, saved ones are kept" do
       old = DateTime.add(DateTime.utc_now(:second), -31, :day)
       guest = Practice.start_check("first", nil)
-      Practice.answer_check(guest, 1, nil)
+      Practice.answer_question(guest, 1, nil)
       saved = Practice.start_check("first", user_fixture())
       Repo.update_all(Session, set: [inserted_at: old])
 

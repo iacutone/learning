@@ -34,6 +34,17 @@ defmodule LearningWeb.ProfileLive do
     {:noreply, assign(socket, confirm_email: status)}
   end
 
+  def handle_event("practice", %{"check" => id}, socket) do
+    case Practice.get_session(id, socket.assigns.current_user) do
+      %{kind: "check", completed_at: %DateTime{}} = check ->
+        practice = Practice.start_practice(check)
+        {:noreply, push_navigate(socket, to: ~p"/practice/#{practice.id}")}
+
+      _ ->
+        {:noreply, socket}
+    end
+  end
+
   # One table per grade, with the latest check from each season as a column.
   defp checks_by_grade(sessions) do
     for grade <- sessions |> Enum.map(& &1.grade) |> Enum.uniq() do
@@ -119,6 +130,15 @@ defmodule LearningWeb.ProfileLive do
                 </tr>
               </tbody>
             </table>
+            <button
+              phx-click="practice"
+              phx-value-check={List.last(check.seasons).id}
+              phx-disable-with="Starting..."
+              class="btn btn-green"
+              style="font-size: 1.1rem; padding: 12px 24px; margin: 12px 0;"
+            >
+              Practice {grade_label(check.grade)} skills
+            </button>
           </div>
           <p class="note">Each column is the latest check from that season.</p>
         <% end %>
@@ -128,14 +148,16 @@ defmodule LearningWeb.ProfileLive do
       </div>
 
       <div class="card">
-        <h2 class="section-title">🎮 Practice games</h2>
+        <h2 class="section-title">🎮 Practice</h2>
         <%= if @recent_games == [] do %>
-          <p class="note">No games played yet!</p>
+          <p class="note">No practice yet!</p>
         <% else %>
-          <p class="note">Games played: {@games_played}</p>
+          <p class="note">Times practiced: {@games_played}</p>
           <div :for={game <- @recent_games} class="skill-row">
             <div>
-              <div class="skill-name">{subject_label(game.subject)}</div>
+              <div class="skill-name">
+                {subject_label(game.subject)}{if game.check_id, do: " skills", else: " game"}
+              </div>
               <div class="skill-detail">
                 {grade_label(game.grade)} · {format_date(game.completed_at)}
               </div>
