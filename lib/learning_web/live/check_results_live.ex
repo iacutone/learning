@@ -19,7 +19,13 @@ defmodule LearningWeb.CheckResultsLive do
            page_title: "Math Check Results",
            session: session,
            results: results,
-           shaky: for(%{status: :shaky, skill: skill} <- results, do: skill_label(skill))
+           # The same three that practice starts with
+           shaky:
+             results
+             |> Enum.filter(&(&1.status == :shaky))
+             |> Enum.sort_by(&(&1.right / &1.total))
+             |> Enum.take(3)
+             |> Enum.map(&skill_label(&1.skill))
          )}
 
       _ ->
@@ -69,7 +75,7 @@ defmodule LearningWeb.CheckResultsLive do
         </div>
 
         <p class="note">
-          This is a rough guide from four questions a skill, not a Star score. The questions adapt,
+          This is a rough guide from a few questions on each skill, not a Star score. The questions adapt,
           so missing some is expected.
         </p>
       </div>

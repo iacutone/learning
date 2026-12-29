@@ -14,17 +14,32 @@ defmodule Learning.Questions.Math do
 
   alias Learning.Questions.Explain
 
-  @skills %{
+  # Skills for each grade, covering the topics in Florida's standards. In the math
+  # check, the main ones get four questions and the others two. That makes 34, the
+  # same as the Star test.
+  @main_skills %{
+    "kindergarten" => ~w(counting counting_objects comparing addition subtraction),
+    "first" => ~w(addition subtraction word_problems place_value),
+    "second" => ~w(addition subtraction word_problems place_value)
+  }
+
+  @other_skills %{
     "kindergarten" =>
-      ~w(counting comparing addition subtraction shapes skip_counting measurement),
-    "first" =>
-      ~w(addition subtraction place_value word_problems time comparing skip_counting shapes measurement),
-    "second" =>
-      ~w(addition subtraction place_value word_problems money time comparing skip_counting equal_groups even_odd shapes measurement)
+      ~w(positions word_problems missing_numbers place_value measurement shapes data),
+    "first" => ~w(counting comparing missing_numbers time money length shapes fractions data),
+    "second" => ~w(comparing missing_numbers equal_groups time money length shapes fractions data)
   }
 
   @names ~w(Mia Sam Leo Ava Noah Zoe Eli Rosa)
   @things ~w(stickers marbles crayons books shells grapes)
+
+  @coins [{"penny", 1}, {"nickel", 5}, {"dime", 10}, {"quarter", 25}]
+
+  @charts [
+    ~w(cats dogs fish birds),
+    ~w(apples bananas grapes pears),
+    ~w(soccer tennis swimming running)
+  ]
 
   # {question, answer, wrong answers}
   @shapes %{
@@ -49,29 +64,32 @@ defmodule Learning.Questions.Math do
       {"Which solid shape does a party hat look like?", "Cone", ~w(Sphere Cube Cylinder)},
       {"Which solid shape does a can of soup look like?", "Cylinder", ~w(Sphere Cube Cone)},
       {"Which of these is a flat shape?", "Circle", ~w(Sphere Cube Cone)}
-    ],
-    4 => [
-      {"How many faces does a cube have?", "6", ~w(4 8 12)},
-      {"How many corners does a cube have?", "8", ~w(4 6 12)},
-      {"How many sides does a pentagon have?", "5", ~w(4 6 8)},
-      {"How many sides does an octagon have?", "8", ~w(5 6 7)},
-      {"How many sides does a hexagon have?", "6", ~w(4 5 8)}
     ]
   }
 
-  @measurement [
-    {"Which tool tells you how long something is?", "Ruler", ~w(Scale Thermometer Clock)},
-    {"Which tool tells you how heavy something is?", "Scale", ~w(Ruler Thermometer Clock)},
-    {"Which tool tells you how hot or cold it is?", "Thermometer", ~w(Ruler Scale Clock)},
-    {"Which of these is the longest?", "School bus", ["Pencil", "Bed", "Shoe"]},
-    {"Which of these is the heaviest?", "Elephant", ["Cat", "Chair", "Feather"]}
+  @objects [{"⭐", "stars"}, {"🍎", "apples"}, {"🎈", "balloons"}, {"🐟", "fish"}]
+  @animals [{"🐶", "Dog"}, {"🐱", "Cat"}, {"🐰", "Rabbit"}, {"🐸", "Frog"}, {"🐷", "Pig"}]
+  @positions ~w(First Second Third Fourth Fifth)
+
+  # {question, answer, wrong answers, explanation, picture}
+  @measuring [
+    {"Which is the heaviest?", "Elephant", ~w(Cat Apple Feather), "An elephant weighs the most.",
+     "🐘"},
+    {"Which is the lightest?", "Feather", ~w(Chair Dog Book), "A feather weighs the least.", "🪶"},
+    {"Which holds the most water?", "Bathtub", ~w(Cup Spoon Bowl),
+     "A bathtub is the biggest, so it holds the most.", "🛁"},
+    {"Which holds the least water?", "Spoon", ~w(Bathtub Bucket Bowl),
+     "A spoon is the smallest, so it holds the least.", "🥄"},
+    {"Which is the tallest?", "Tree", ~w(Flower Chair Cat), "A tree is taller than the others.",
+     "🌳"}
   ]
 
-  @doc "All skills for a grade. The first five are the ones the math check covers."
-  def skills(grade), do: Map.fetch!(@skills, grade)
+  @doc "All skills for a grade."
+  def skills(grade), do: Map.fetch!(@main_skills, grade) ++ Map.fetch!(@other_skills, grade)
 
-  @doc "The skills covered by the math check."
-  def check_skills(grade), do: grade |> skills() |> Enum.take(5)
+  @doc "The skill for each question in the math check, in order."
+  def check_plan(grade),
+    do: skills(grade) ++ skills(grade) ++ @main_skills[grade] ++ @main_skills[grade]
 
   @doc "Returns `count` different questions across a grade's skills."
   def practice_set(grade, count) do
@@ -113,9 +131,23 @@ defmodule Learning.Questions.Math do
 
   # Counting
 
+  defp build("counting", "first", 1), do: count_after(Enum.random(2..9) * 10 + Enum.random(1..8))
+
+  defp build("counting", "first", 2) do
+    {step, start} = Enum.random([{5, Enum.random(2..16) * 5}, {2, Enum.random(1..6) * 2}])
+    comes_next(start, step)
+  end
+
+  # Crossing a ten or a hundred, up to 120
+  defp build("counting", "first", 3) do
+    case Enum.random([:after, :before]) do
+      :after -> count_after(Enum.random([99, 109, 119, 100, 105, 112]))
+      :before -> count_before(Enum.random([100, 110, 120, 90, 80, 70]))
+    end
+  end
+
   defp build("counting", _grade, 1) do
-    n = Enum.random(1..9)
-    count_after(n)
+    count_after(Enum.random(1..9))
   end
 
   defp build("counting", _grade, 2) do
@@ -123,13 +155,7 @@ defmodule Learning.Questions.Math do
 
     case Enum.random([:before, :missing]) do
       :before ->
-        numbers(
-          "What number comes just before #{n}?",
-          n - 1,
-          [{n + 1, "wrong_direction"}, {n - 2, "counting_slip"}],
-          "Count up to #{n}. What did you say just before it?"
-        )
-        |> explain(Explain.step(n, n - 1))
+        count_before(n)
 
       :missing ->
         numbers(
@@ -142,8 +168,69 @@ defmodule Learning.Questions.Math do
     end
   end
 
-  # Crossing into the next ten, such as 29 to 30
-  defp build("counting", _grade, 3), do: count_after(Enum.random(2..9) * 10 - 1)
+  # Crossing into the next ten, such as 29 to 30, or counting by tens
+  defp build("counting", _grade, 3) do
+    if Enum.random([true, false]),
+      do: count_after(Enum.random(2..9) * 10 - 1),
+      else: comes_next(Enum.random(1..6) * 10, 10)
+  end
+
+  defp build("counting_objects", _grade, level) do
+    n = Enum.random(Enum.at([3..7, 8..12, 13..20], level - 1))
+    {emoji, name} = Enum.random(@objects)
+
+    numbers(
+      "How many #{name} are there?",
+      n,
+      near(n),
+      "Point to each one as you count. Count each one once."
+    )
+    |> Map.put(:picture, {:objects, emoji, n, false})
+    |> explain(Explain.objects(emoji, name, n))
+  end
+
+  defp build("positions", _grade, level) do
+    animals = Enum.shuffle(@animals)
+    place = Enum.random(Enum.at([0..1, 2..4, 0..4], level - 1))
+    {_, animal} = Enum.at(animals, place)
+    position = Enum.at(@positions, place)
+
+    # Counting from the wrong end of the line
+    backwards = 4 - place
+
+    question =
+      if level == 3 do
+        wrong =
+          for {name, index} <- Enum.with_index(@positions),
+              index != place,
+              do: {name, if(index == backwards, do: "wrong_direction")}
+
+        choices(
+          "What place is the #{String.downcase(animal)} in line?",
+          position,
+          Enum.sort_by(wrong, &is_nil(elem(&1, 1))),
+          "Start at the flag and count."
+        )
+      else
+        wrong =
+          for {{_, name}, index} <- Enum.with_index(animals),
+              index != place,
+              do: {name, if(index == backwards, do: "wrong_direction")}
+
+        choices(
+          "Which animal is #{String.downcase(position)} in line?",
+          animal,
+          Enum.sort_by(wrong, &is_nil(elem(&1, 1))),
+          "Start at the flag and count."
+        )
+      end
+
+    line = Enum.map(animals, &elem(&1, 0))
+
+    question
+    |> Map.put(:picture, {:line_up, line, nil})
+    |> explain(Explain.position(line, place, animal, Enum.take(@positions, place + 1)))
+  end
 
   # Comparing
 
@@ -170,7 +257,14 @@ defmodule Learning.Questions.Math do
   end
 
   defp build("comparing", "first", 2), do: similar_two_digit()
-  defp build("comparing", "first", 3), do: symbol(11..99)
+
+  defp build("comparing", "first", 3) do
+    case Enum.random([:symbol, :order]) do
+      :symbol -> symbol(11..99)
+      :order -> in_order()
+    end
+  end
+
   defp build("comparing", "second", 1), do: similar_two_digit()
 
   defp build("comparing", "second", 2) do
@@ -197,8 +291,20 @@ defmodule Learning.Questions.Math do
   defp build("addition", "first", 1), do: small_sum(6..10)
 
   defp build("addition", "first", 2) do
-    {a, b} = pair_over_ten()
-    add(a, b, near(a + b), "Make 10 first, then add what is left.")
+    if Enum.random(1..3) == 1 do
+      [a, b, c] = for _ <- 1..3, do: Enum.random(2..6)
+
+      numbers(
+        "What is #{a} + #{b} + #{c}?",
+        a + b + c,
+        [{a + b, "skipped_step"} | near(a + b + c)],
+        "Add two of the numbers first, then add the last one."
+      )
+      |> explain(Explain.three(a, b, c))
+    else
+      {a, b} = pair_over_ten()
+      add(a, b, near(a + b), "Make 10 first, then add what is left.")
+    end
   end
 
   defp build("addition", "first", 3) do
@@ -229,9 +335,16 @@ defmodule Learning.Questions.Math do
     )
   end
 
+  # Three-digit numbers, without carrying
   defp build("addition", "second", 3) do
-    {a, b} = pair_with_carry()
-    missing_addend(a, a + b, [{b + 10, "forgot_to_borrow"}])
+    {a, b} = three_digit_pair()
+
+    add(
+      a,
+      b,
+      [{a + b + 100, nil}, {a + b - 10, nil}, {a + b + 1, "counting_slip"}],
+      "Add the hundreds, then the tens, then the ones."
+    )
   end
 
   # Subtraction
@@ -297,11 +410,115 @@ defmodule Learning.Questions.Math do
   end
 
   defp build("subtraction", "second", 3) do
+    {a, b} = three_digit_pair()
+
+    subtract(
+      a + b,
+      a,
+      [{b + 100, nil}, {b + 10, nil}, {b + 1, "counting_slip"}],
+      "Subtract the hundreds, then the tens, then the ones."
+    )
+  end
+
+  # Missing numbers and true equations
+
+  defp build("missing_numbers", "kindergarten", level) when level in 1..2 do
+    total = if level == 1, do: 5, else: 10
+    part = Enum.random(1..(total - 1))
+
+    numbers(
+      "#{part} and how many more make #{total}?",
+      total - part,
+      [{total + part, "wrong_operation"}, {total, nil} | near(total - part)],
+      "Start at #{part} and count up to #{total}."
+    )
+    |> explain(Explain.count_up(part, total))
+  end
+
+  defp build("missing_numbers", "kindergarten", 3) do
+    a = Enum.random(2..6)
+    true_equation(a, Enum.random(2..(10 - a)))
+  end
+
+  defp build("missing_numbers", "second", 1), do: build("missing_numbers", "first", 2)
+
+  defp build("missing_numbers", "second", 2) do
     {a, b} = pair_with_carry()
-    missing_subtrahend(a + b, a, [{b + 10, "forgot_to_borrow"}])
+
+    if Enum.random([true, false]),
+      do: missing_addend(a, a + b, [{b + 10, "forgot_to_borrow"}]),
+      else: missing_subtrahend(a + b, a, [{b + 10, "forgot_to_borrow"}])
+  end
+
+  defp build("missing_numbers", "second", 3) do
+    {a, b} = pair_with_carry()
+
+    if Enum.random([true, false]),
+      do: balance(a, b, Enum.random(Enum.to_list(11..(a + b - 5)) -- [a, b])),
+      else: true_equation(a, b)
+  end
+
+  defp build("missing_numbers", _grade, 1) do
+    total = Enum.random(6..10)
+    part = Enum.random(1..(total - 1))
+
+    if Enum.random([true, false]),
+      do: missing_addend(part, total, []),
+      else: missing_subtrahend(total, part, [])
+  end
+
+  defp build("missing_numbers", _grade, 2) do
+    {a, b} = pair_over_ten()
+
+    case Enum.random([:add, :first, :subtract]) do
+      :add ->
+        missing_addend(a, a + b, [])
+
+      :subtract ->
+        missing_subtrahend(a + b, a, [])
+
+      :first ->
+        numbers(
+          "__ + #{a} = #{a + b}",
+          b,
+          [{a + a + b, "wrong_operation"} | near(b)],
+          "Count up from #{a} to #{a + b}."
+        )
+        |> explain(Explain.count_up(a, a + b))
+    end
+  end
+
+  defp build("missing_numbers", _grade, 3) do
+    {a, b} = pair_over_ten()
+
+    if Enum.random([true, false]),
+      do: balance(a, b, Enum.random(Enum.to_list(2..9) -- [a, b])),
+      else: true_equation(a, b)
   end
 
   # Place value
+
+  # Teen numbers as ten and some more
+  defp build("place_value", "kindergarten", level) do
+    ones = Enum.random(1..9)
+    n = 10 + ones
+
+    {text, answer, wrong} =
+      case level do
+        1 -> {"What number is 10 and #{ones} more?", n, [{ones, nil}, {ones * 10, "wrong_place"}]}
+        2 -> {"#{n} is 10 and how many more?", ones, [{n, nil}, {1, nil}]}
+        3 -> {"#{n} = 10 + __", ones, [{n + 10, "wrong_operation"}, {n, nil}]}
+      end
+
+    text
+    |> numbers(answer, wrong ++ near(answer), "Start with 10, then count on.")
+    |> explain(
+      Explain.blocks(
+        "The tall block is 10. Add #{count(ones, "one")}: #{n}. 10 + #{ones} = #{n}.",
+        [n]
+      )
+    )
+  end
 
   defp build("place_value", "first", 1) do
     [tens, ones] = Enum.take_random(1..9, 2)
@@ -329,7 +546,7 @@ defmodule Learning.Questions.Math do
     )
     |> explain(
       Explain.blocks(
-        "#{count(tens, "ten")} make #{tens * 10}. Add #{count(ones, "one")}: #{tens * 10 + ones}.",
+        "#{count(tens, "ten")} and #{count(ones, "one")} make #{tens * 10 + ones}.",
         [tens * 10 + ones]
       )
     )
@@ -379,68 +596,39 @@ defmodule Learning.Questions.Math do
   end
 
   defp build("place_value", "second", 2) do
-    [a, c] = Enum.take_random(1..9, 2)
-    b = Enum.random(Enum.to_list(0..9) -- [a, c])
-
-    numbers(
-      "Which number has #{count(a, "hundred")}, #{count(b, "ten")} and #{count(c, "one")}?",
-      digits(a, b, c),
-      [
-        {digits(a, c, b), "wrong_place"},
-        {digits(c, b, a), "wrong_place"},
-        {digits(b, a, c), "wrong_place"}
-      ],
-      "Write the hundreds, then the tens, then the ones."
-    )
-    |> explain(
-      Explain.blocks(
-        "#{count(a, "hundred")} make #{a * 100}, #{count(b, "ten")} make #{b * 10}, and #{count(c, "one")} make #{c}. That's #{digits(a, b, c)}.",
-        [digits(a, b, c)]
-      )
-    )
-  end
-
-  # Crossing a hundred, such as 10 more than 295
-  defp build("place_value", "second", 3) do
-    hundreds = Enum.random(2..8) * 100
-    ones = Enum.random(0..9)
-
-    case Enum.random(["more", "less"]) do
-      "more" ->
-        n = hundreds + 90 + ones
-
-        numbers(
-          "What is 10 more than #{n}?",
-          n + 10,
-          [{n - 90, "forgot_to_carry"}, {n + 1, "wrong_place"}, {n + 100, "wrong_place"}],
-          "9 tens and 1 more ten make a new hundred."
-        )
-        |> explain(
-          Explain.blocks(
-            "9 tens and 1 more ten make 10 tens. Trade them for 1 hundred: #{n + 10}.",
-            [n, 10]
-          )
-        )
-
-      "less" ->
-        n = hundreds + ones
-
-        numbers(
-          "What is 10 less than #{n}?",
-          n - 10,
-          [{n + 90, "forgot_to_borrow"}, {n - 1, "wrong_place"}, {n - 100, "wrong_place"}],
-          "There are no tens to take away, so borrow from the hundreds."
-        )
-        |> explain(
-          Explain.blocks(
-            "Trade 1 hundred for 10 tens. Take 1 ten away and 9 tens are left: #{n - 10}.",
-            [n - 10]
-          )
-        )
+    case Enum.random([:words, :expanded, :round]) do
+      :words -> hundreds_tens_ones()
+      :expanded -> expanded_form()
+      :round -> round_to_ten()
     end
   end
 
+  defp build("place_value", "second", 3) do
+    if Enum.random(1..3) == 1, do: hundred_more_or_less(), else: across_a_hundred()
+  end
+
   # Word problems
+
+  defp build("word_problems", "kindergarten", level) when level in 1..2 do
+    total = Enum.random(if level == 1, do: 3..5, else: 6..10)
+    part = Enum.random(1..(total - 1))
+    story(part, total - part)
+  end
+
+  defp build("word_problems", "kindergarten", 3) do
+    total = Enum.random(5..10)
+    part = Enum.random(1..(total - 1))
+    name = Enum.random(@names)
+    thing = Enum.random(@things)
+
+    numbers(
+      "#{name} has #{part} #{thing} and wants #{total}. How many more #{thing} does #{name} need?",
+      total - part,
+      [{total + part, "wrong_operation"}, {total, nil} | near(total - part)],
+      "Start at #{part} and count up to #{total}."
+    )
+    |> explain(Explain.count_up(part, total))
+  end
 
   defp build("word_problems", "first", 1), do: story(Enum.random(3..6), Enum.random(2..4))
 
@@ -526,9 +714,79 @@ defmodule Learning.Questions.Math do
   defp build("time", "second", 2), do: five_minutes(5..25//5)
 
   # The hour hand is close to the next hour, which makes it easy to misread.
-  defp build("time", "second", 3), do: five_minutes(35..55//5)
+  defp build("time", "second", 3) do
+    if Enum.random(1..3) == 1, do: quarter_hour(), else: five_minutes(35..55//5)
+  end
 
   # Money
+
+  defp build("money", "first", 1) do
+    {coin, value} = Enum.random(@coins)
+    others = for {c, v} <- @coins, c != coin, do: {c, v}
+    hint = "A penny is the smallest amount. A quarter is the biggest."
+
+    question =
+      if Enum.random([true, false]) do
+        choices(
+          "How much is this coin worth?",
+          "#{value}¢",
+          Enum.map(others, fn {_, v} -> {"#{v}¢", "mixed_up_coins"} end),
+          hint
+        )
+        |> Map.put(:picture, {:named_coins, [value]})
+      else
+        choices(
+          "Which coin is worth #{value}¢?",
+          String.capitalize(coin),
+          Enum.map(others, fn {c, _} -> {String.capitalize(c), "mixed_up_coins"} end),
+          hint
+        )
+      end
+
+    explain(question, Explain.coin(coin, value))
+  end
+
+  defp build("money", "first", 2) do
+    {coin, value, other} = Enum.random([{"dime", 10, 5}, {"nickel", 5, 10}])
+    [coins, pennies] = [Enum.random(1..4), Enum.random(1..4)]
+
+    coin_picture([{coins, coin}, {pennies, "penny"}], coins * value + pennies, [
+      {coins + pennies, "counted_coins"},
+      {coins * other + pennies, "mixed_up_coins"},
+      {coins * value + pennies + value, nil}
+    ])
+  end
+
+  defp build("money", "first", 3) do
+    if Enum.random(1..4) == 1 do
+      {coin, answer} = Enum.random([{"dime", 10}, {"nickel", 20}, {"quarter", 4}])
+
+      numbers(
+        "How many #{coin}s make one dollar?",
+        answer,
+        for(n <- [4, 10, 20, 100], n != answer, do: {n, "mixed_up_coins"}),
+        "One dollar is 100¢."
+      )
+      |> explain(Explain.dollar(coin, answer))
+    else
+      [dimes, nickels, pennies] = [Enum.random(1..4), Enum.random(1..3), Enum.random(1..4)]
+      quarters = Enum.random(0..1)
+      total = quarters * 25 + dimes * 10 + nickels * 5 + pennies
+
+      coins =
+        Enum.reject(
+          [{quarters, "quarter"}, {dimes, "dime"}, {nickels, "nickel"}, {pennies, "penny"}],
+          &(elem(&1, 0) == 0)
+        )
+
+      coin_picture(coins, total, [
+        {quarters + dimes + nickels + pennies, "counted_coins"},
+        {quarters * 25 + dimes * 5 + nickels * 10 + pennies, "mixed_up_coins"},
+        {total - 5, nil},
+        {total + 10, nil}
+      ])
+    end
+  end
 
   defp build("money", _grade, 1) do
     dimes = Enum.random(1..6)
@@ -579,19 +837,317 @@ defmodule Learning.Questions.Math do
     |> explain(Explain.count_up(cost, cost + left))
   end
 
-  # Other practice skills
+  # Length
 
-  defp build("skip_counting", grade, level) do
-    {step, start} =
-      case {grade, level} do
-        {"second", 1} -> {5, Enum.random(1..12) * 5}
-        {"second", 2} -> {100, Enum.random(1..5) * 100}
-        {"second", 3} -> {10, Enum.random(11..59)}
-        {_, 1} -> {10, Enum.random(1..6) * 10}
-        {_, 2} -> {5, Enum.random(1..10) * 5}
-        {_, 3} -> {2, Enum.random(1..6) * 2}
-      end
+  defp build("length", "second", 1), do: ruler(Enum.random(2..9), "How many")
 
+  defp build("length", "second", 2) do
+    if Enum.random([true, false]) do
+      ruler(Enum.random(3..9) + Enum.random([-0.25, 0.25]), "About how many")
+    else
+      {a, b} = pair_without_carry()
+      longer(a, b)
+    end
+  end
+
+  defp build("length", "second", 3) do
+    [short, long] = 2..9 |> Enum.take_random(2) |> Enum.sort()
+    unit = Enum.random(~w(inches feet centimeters))
+
+    numbers(
+      "What is the perimeter of this rectangle, in #{unit}?",
+      2 * (short + long),
+      [
+        {short + long, "half_perimeter"},
+        {2 * long + short, "half_perimeter"},
+        {short * long, nil}
+      ],
+      "The perimeter is the distance all the way around. Add all 4 sides."
+    )
+    |> Map.put(:picture, {:perimeter, long, short})
+    |> explain(Explain.perimeter(long, short))
+  end
+
+  defp build("length", _grade, 1), do: compare_pencils()
+
+  defp build("length", _grade, 2), do: ruler(Enum.random(2..9), "How many")
+
+  defp build("length", _grade, 3) do
+    if Enum.random([true, false]) do
+      ruler(Enum.random(3..9) + Enum.random([-0.25, 0.25]), "About how many")
+    else
+      {a, b} = pair_over_ten()
+      longer(a, b)
+    end
+  end
+
+  defp build("measurement", _grade, 1), do: compare_pencils()
+
+  defp build("measurement", _grade, 2) do
+    {text, answer, wrong, explanation, emoji} = Enum.random(@measuring)
+
+    text
+    |> choices(answer, Enum.map(wrong, &{&1, nil}), "Picture each one next to the others.")
+    |> explain(%{text: explanation, picture: {:emoji, emoji}})
+  end
+
+  defp build("measurement", _grade, 3) do
+    n = Enum.random(3..9)
+
+    numbers(
+      "How many cubes long is the pencil?",
+      n,
+      near(n),
+      "Count the cubes under the pencil."
+    )
+    |> Map.put(:picture, {:cubes, n, false})
+    |> explain(Explain.cubes(n))
+  end
+
+  # Fractions
+
+  defp build("fractions", grade, 1) do
+    shape = Enum.random(~w(circle rectangle))
+    {parts, name, _} = Enum.random(fractions(grade))
+
+    question =
+      if Enum.random([true, false]),
+        do:
+          fraction(
+            "This #{shape} is cut into #{parts} equal parts. What is each part called?",
+            name
+          ),
+        else:
+          numbers(
+            "How many equal parts does this #{shape} have?",
+            parts,
+            [{parts - 1, "counting_slip"}, {parts + 1, "counting_slip"}],
+            "Count each part once."
+          )
+
+    question
+    |> Map.put(:picture, {:parts, shape, parts, 0})
+    |> explain(Explain.parts(shape, parts))
+  end
+
+  defp build("fractions", grade, 2) do
+    shape = Enum.random(~w(circle rectangle))
+    {parts, name, word} = Enum.random(fractions(grade))
+
+    question =
+      if Enum.random([true, false]),
+        do:
+          "How much of this #{shape} is shaded?"
+          |> fraction(name)
+          |> Map.put(:picture, {:parts, shape, parts, 1}),
+        else:
+          numbers(
+            "How many #{word} make one whole #{shape}?",
+            parts,
+            other_parts(parts) ++ [{1, nil}, {parts + 1, nil}],
+            "Halves are 2 equal parts, thirds are 3, and fourths are 4."
+          )
+
+    explain(question, Explain.parts(shape, parts))
+  end
+
+  defp build("fractions", grade, 3) do
+    name = Enum.random(@names)
+    {food, shape} = Enum.random([{"pizza", "circle"}, {"sandwich", "rectangle"}])
+
+    case Enum.random([:cut, :share, :biggest, :half]) do
+      :cut ->
+        {parts, _, word} = Enum.random(fractions(grade))
+
+        numbers(
+          "#{name} cuts a #{food} into #{word}. How many pieces are there?",
+          parts,
+          other_parts(parts) ++ [{parts + 1, nil}, {1, nil}],
+          "Halves are 2 equal parts, thirds are 3, and fourths are 4."
+        )
+        |> explain(Explain.parts(shape, parts))
+
+      :share ->
+        {parts, answer, _} = Enum.random(fractions(grade))
+        friends = Enum.at(~w(Two Three Four), parts - 2)
+
+        "#{friends} friends share one #{food} equally. How much does each friend get?"
+        |> fraction(answer)
+        |> explain(Explain.parts(shape, parts))
+
+      :biggest ->
+        choices(
+          "Which is the biggest piece of the same #{food}?",
+          "One half",
+          [{"One fourth", "wrong_direction"}, {"One sixth", nil}, {"One eighth", nil}],
+          "Fewer pieces means each piece is bigger."
+        )
+        |> explain(Explain.biggest_part(shape))
+
+      :half ->
+        numbers(
+          "#{name} cuts a #{food} into 4 equal pieces and eats half of it. How many pieces does #{name} eat?",
+          2,
+          [{4, nil}, {1, "mixed_up_parts"}, {3, nil}],
+          "Split the 4 pieces into 2 equal groups."
+        )
+        |> explain(Explain.half_of_four(shape))
+    end
+  end
+
+  # Tally charts and picture graphs
+
+  defp build("data", grade, 1) do
+    {rows, picture} = chart(grade, most_votes(grade))
+    [{name, answer}, {_, other} | _] = Enum.shuffle(rows)
+
+    numbers(
+      "How many children picked #{name}?",
+      answer,
+      [{other, "wrong_row"} | near(answer)],
+      "Find #{name}, then count along that row."
+    )
+    |> Map.put(:picture, picture)
+    |> explain(Explain.chart("Look along the #{name} row and count: #{answer}.", picture))
+  end
+
+  defp build("data", grade, 2) do
+    {rows, picture} = chart(grade, most_votes(grade))
+    sorted = Enum.sort_by(rows, &elem(&1, 1))
+    [{fewest, low} | _] = sorted
+    {most, high} = List.last(sorted)
+
+    {word, answer, opposite, number} =
+      Enum.random([{"most", most, fewest, high}, {"fewest", fewest, most, low}])
+
+    choices(
+      "Which did the #{word} children pick?",
+      String.capitalize(answer),
+      for(
+        {name, _} <- rows,
+        name != answer,
+        do: {String.capitalize(name), if(name == opposite, do: "wrong_direction")}
+      ),
+      "Compare the rows. Which has the #{word}?"
+    )
+    |> Map.put(:picture, picture)
+    |> explain(
+      Explain.chart(
+        "#{count_children(number)} picked #{answer}. That's the #{word}.",
+        picture
+      )
+    )
+  end
+
+  defp build("data", grade, 3) do
+    # Kindergarten totals stay within 10, and first grade totals within 20.
+    highest = %{"kindergarten" => 4, "first" => 6, "second" => 10}[grade]
+    {rows, picture} = chart(grade, highest, 3)
+    [{less, b}, _, {more, a}] = Enum.sort_by(rows, &elem(&1, 1))
+    counts = Enum.map(rows, &elem(&1, 1))
+    total = Enum.sum(counts)
+
+    if Enum.random([true, false]) do
+      numbers(
+        "How many more children picked #{more} than #{less}?",
+        a - b,
+        [{a + b, "wrong_operation"}, {a, "wrong_row"} | near(a - b)],
+        "Count both rows, then subtract."
+      )
+      |> explain(
+        Explain.chart(
+          "#{a} picked #{more} and #{b} picked #{less}. #{a} - #{b} = #{a - b}.",
+          picture
+        )
+      )
+    else
+      numbers(
+        "How many children answered in all?",
+        total,
+        [{a, "wrong_row"} | near(total)],
+        "Count every row, then add."
+      )
+      |> explain(Explain.chart("Add the rows: #{Enum.join(counts, " + ")} = #{total}.", picture))
+    end
+    |> Map.put(:picture, picture)
+  end
+
+  # Equal groups, and even and odd numbers
+
+  defp build("equal_groups", _grade, level) do
+    if level < 3 and Enum.random([true, false]), do: even_or_odd(level), else: groups(level)
+  end
+
+  # Shapes
+
+  defp build("shapes", "kindergarten", level) do
+    if level == 1 and Enum.random([true, false]),
+      do: shape_question(Explain.kindergarten_shapes()),
+      else: from_bank(@shapes[level], "Picture the shape and count carefully.")
+  end
+
+  defp build("shapes", "first", level), do: shape_question(Explain.first_grade_shapes(level))
+  defp build("shapes", "second", level), do: shape_question(Explain.second_grade_shapes(level))
+
+  # Shared question shapes
+
+  defp shape_question(bank) do
+    {text, answer, wrong, picture, explanation} = Enum.random(bank)
+
+    question =
+      text
+      |> choices(
+        answer,
+        Enum.map(wrong, &{&1, nil}),
+        "Look at the sides and corners, or picture the shape."
+      )
+      |> explain(explanation)
+
+    if picture, do: Map.put(question, :picture, picture), else: question
+  end
+
+  # Up to 5 groups of 5, as in Florida's standards
+  defp groups(level) do
+    [groups, size] = for _ <- 1..2, do: Enum.random(if level == 1, do: 2..3, else: 3..5)
+    {emoji, name} = Enum.random(@objects)
+
+    question =
+      numbers(
+        if(level == 3,
+          do:
+            "There are #{groups} rows with #{size} #{name} in each row. How many #{name} are there?",
+          else:
+            "There are #{groups} bags with #{size} #{name} in each bag. How many #{name} are there?"
+        ),
+        groups * size,
+        [
+          {groups + size, "wrong_operation"},
+          {(groups - 1) * size, nil},
+          {(groups + 1) * size, nil}
+        ],
+        "Add #{size} again and again, #{groups} times."
+      )
+
+    explain(question, Explain.groups(emoji, groups, size))
+  end
+
+  defp even_or_odd(level) do
+    highest = Enum.at([5, 9], level - 1)
+    word = Enum.random(["even", "odd"])
+    {answer_ones, wrong_ones} = if word == "even", do: {0, 1}, else: {1, 0}
+    [answer | wrong] = Enum.take_random(1..highest, 4)
+    answer = answer * 2 + answer_ones
+
+    choices(
+      "Which number is #{word}?",
+      to_string(answer),
+      Enum.map(wrong, &{to_string(&1 * 2 + wrong_ones), nil}),
+      "Even numbers can be split into pairs with none left over."
+    )
+    |> explain(Explain.pairs(answer))
+  end
+
+  defp comes_next(start, step) do
     last = start + step * 3
 
     numbers(
@@ -600,60 +1156,222 @@ defmodule Learning.Questions.Math do
       [{last + 1, "counting_slip"}, {last + step * 2, nil}, {last - step, "wrong_direction"}],
       "Count by #{step}s."
     )
+    |> explain(Explain.skip_count(last - step, step))
   end
 
-  defp build("equal_groups", _grade, level) do
-    size =
-      case level do
-        1 -> Enum.random([2, 5, 10])
-        _ -> Enum.random(3..5)
-      end
-
-    groups = Enum.random(3..5)
-    thing = Enum.random(@things)
-
-    text =
-      if level == 3,
-        do:
-          "There are #{groups} rows with #{size} chairs in each row. How many chairs are there?",
-        else:
-          "There are #{groups} bags with #{size} #{thing} in each bag. How many #{thing} are there?"
+  defp balance(a, b, c) do
+    total = a + b
 
     numbers(
-      text,
-      groups * size,
-      [
-        {groups + size, "wrong_operation"},
-        {(groups - 1) * size, nil},
-        {(groups + 1) * size, nil}
-      ],
-      "Add #{size} again and again, #{groups} times."
+      "#{a} + #{b} = #{c} + __",
+      total - c,
+      [{total, "skipped_step"}, {total + c, "wrong_operation"} | near(total - c)],
+      "Both sides must make the same number."
     )
+    |> explain(Explain.balance(a, b, c))
   end
 
-  defp build("even_odd", _grade, level) do
-    highest = Enum.at([4, 9, 49], level - 1)
-    word = Enum.random(["even", "odd"])
-    {answer_ones, wrong_ones} = if word == "even", do: {0, 1}, else: {1, 0}
-    [answer | wrong] = Enum.take_random(1..highest, 4)
+  defp true_equation(a, b) do
+    total = a + b
 
     choices(
-      "Which number is #{word}?",
-      to_string(answer * 2 + answer_ones),
-      Enum.map(wrong, &{to_string(&1 * 2 + wrong_ones), nil}),
-      "Even numbers can be split into pairs with none left over."
+      "Which one is true?",
+      "#{a} + #{b} = #{total}",
+      [
+        {"#{a} + #{b} = #{total + 1}", "counting_slip"},
+        {"#{total} - #{a} = #{b + 1}", "counting_slip"},
+        {"#{total} = #{a} + #{b - 1}", "counting_slip"}
+      ],
+      "Work out both sides. They must be the same."
+    )
+    |> explain(Explain.true_sum(a, b))
+  end
+
+  defp hundreds_tens_ones do
+    [a, c] = Enum.take_random(1..9, 2)
+    b = Enum.random(Enum.to_list(0..9) -- [a, c])
+
+    numbers(
+      "Which number has #{count(a, "hundred")}, #{count(b, "ten")} and #{count(c, "one")}?",
+      digits(a, b, c),
+      [
+        {digits(a, c, b), "wrong_place"},
+        {digits(c, b, a), "wrong_place"},
+        {digits(b, a, c), "wrong_place"}
+      ],
+      "Write the hundreds, then the tens, then the ones."
+    )
+    |> explain(
+      Explain.blocks(
+        "#{count(a, "hundred")}, #{count(b, "ten")} and #{count(c, "one")} make #{digits(a, b, c)}.",
+        [digits(a, b, c)]
+      )
     )
   end
 
-  defp build("shapes", grade, level) do
-    bank = if grade == "kindergarten", do: level, else: level + 1
-    from_bank(@shapes[bank], "Picture the shape and count carefully.")
+  defp expanded_form do
+    [a, b, c] = Enum.take_random(1..9, 3)
+
+    numbers(
+      "Which number is #{a * 100} + #{b * 10} + #{c}?",
+      digits(a, b, c),
+      [
+        {digits(a, c, b), "wrong_place"},
+        {digits(b, a, c), "wrong_place"},
+        {digits(c, b, a), "wrong_place"}
+      ],
+      "Put the hundreds first, then the tens, then the ones."
+    )
+    |> explain(
+      Explain.blocks(
+        "#{count(a, "hundred")}, #{count(b, "ten")} and #{count(c, "one")} make #{digits(a, b, c)}.",
+        [digits(a, b, c)]
+      )
+    )
   end
 
-  defp build("measurement", _grade, _level),
-    do: from_bank(@measurement, "Think about where you have seen each one.")
+  defp round_to_ten do
+    lower = Enum.random(1..9) * 10
+    n = lower + Enum.random(1..9)
+    {answer, other} = if n - lower >= 5, do: {lower + 10, lower}, else: {lower, lower + 10}
 
-  # Shared question shapes
+    numbers(
+      "Round #{n} to the nearest ten.",
+      answer,
+      [{other, "wrong_direction"}, {n + 10, nil}, {n + 1, nil}],
+      "Which ten is #{n} closest to? If it's in the middle, go up."
+    )
+    |> explain(Explain.round(n, answer, other))
+  end
+
+  defp hundred_more_or_less do
+    n = digits(Enum.random(2..8), Enum.random(1..9), Enum.random(0..9))
+    {word, step} = Enum.random([{"more", 100}, {"less", -100}])
+
+    numbers(
+      "What is 100 #{word} than #{n}?",
+      n + step,
+      [
+        {n + div(step, 10), "wrong_place"},
+        {n - step, "wrong_direction"},
+        {n + div(step, 100), "wrong_place"}
+      ],
+      "Only the hundreds digit changes."
+    )
+    |> explain(Explain.hundred_step(n, n + step))
+  end
+
+  # Crossing a hundred, such as 10 more than 295
+  defp across_a_hundred do
+    hundreds = Enum.random(2..8) * 100
+    ones = Enum.random(0..9)
+
+    case Enum.random(["more", "less"]) do
+      "more" ->
+        n = hundreds + 90 + ones
+
+        numbers(
+          "What is 10 more than #{n}?",
+          n + 10,
+          [{n - 90, "forgot_to_carry"}, {n + 1, "wrong_place"}, {n + 100, "wrong_place"}],
+          "9 tens and 1 more ten make a new hundred."
+        )
+        |> explain(
+          Explain.blocks(
+            "9 tens and 1 more ten make 10 tens. Trade them for 1 hundred: #{n + 10}.",
+            [n, 10]
+          )
+        )
+
+      "less" ->
+        n = hundreds + ones
+
+        numbers(
+          "What is 10 less than #{n}?",
+          n - 10,
+          [{n + 90, "forgot_to_borrow"}, {n - 1, "wrong_place"}, {n - 100, "wrong_place"}],
+          "There are no tens to take away, so borrow from the hundreds."
+        )
+        |> explain(
+          Explain.blocks(
+            "Trade 1 hundred for 10 tens. Take 1 ten away and 9 tens are left: #{n - 10}.",
+            [n - 10]
+          )
+        )
+    end
+  end
+
+  defp compare_pencils do
+    lengths = Enum.take_random([3, 4.5, 6, 7.5, 9], 3)
+    rows = Enum.zip(~w(A B C), lengths)
+    {word, pick} = Enum.random([{"longest", &Enum.max_by/2}, {"shortest", &Enum.min_by/2}])
+    {answer, _} = pick.(rows, &elem(&1, 1))
+    opposite = if word == "longest", do: &Enum.min_by/2, else: &Enum.max_by/2
+    {opposite, _} = opposite.(rows, &elem(&1, 1))
+
+    choices(
+      "Which pencil is the #{word}?",
+      answer,
+      for(
+        {name, _} <- rows,
+        name != answer,
+        do: {name, if(name == opposite, do: "wrong_direction")}
+      ),
+      "The pencils start at the same place. Look at where they end."
+    )
+    |> Map.put(:picture, {:pencils, rows, nil})
+    |> explain(Explain.pencils(rows, answer, word))
+  end
+
+  defp longer(a, b) do
+    unit = Enum.random(~w(inches centimeters))
+
+    numbers(
+      "A ribbon is #{a + b} #{unit} long. A string is #{a} #{unit} long. How many #{unit} longer is the ribbon?",
+      b,
+      [{a + b + a, "wrong_operation"}, {a + b, nil}, {b + 1, "counting_slip"}],
+      "\"How much longer\" asks for the difference. Subtract."
+    )
+    |> explain(Explain.count_up(a, a + b))
+  end
+
+  defp quarter_hour do
+    hour = Enum.random(1..12)
+
+    {words, minute, answer_hour, other} =
+      Enum.random([
+        {"quarter past", 15, hour, time(hour, 45)},
+        {"quarter till", 45, hour - 1, time(hour, 15)}
+      ])
+
+    choices(
+      "Which clock time means #{words} #{hour}?",
+      time(answer_hour, minute),
+      [
+        {other, "wrong_direction"},
+        {time(answer_hour, 25), nil},
+        {time(answer_hour + 1, 30), nil}
+      ],
+      "A quarter of an hour is 15 minutes."
+    )
+    |> explain(Explain.quarter_hour(Integer.mod(answer_hour - 1, 12) + 1, minute, words, hour))
+  end
+
+  # {parts, name of one part, name of the parts}
+  defp fractions("first"), do: [{2, "One half", "halves"}, {4, "One fourth", "fourths"}]
+  defp fractions("second"), do: [{3, "One third", "thirds"} | fractions("first")]
+
+  defp other_parts(parts), do: for(n <- [2, 4], n != parts, do: {n, "mixed_up_parts"})
+
+  defp count_before(n) do
+    numbers(
+      "What number comes just before #{n}?",
+      n - 1,
+      [{n + 1, "wrong_direction"}, {n - 2, "counting_slip"}],
+      "Count up to #{n}. What did you say just before it?"
+    )
+    |> explain(Explain.step(n, n - 1))
+  end
 
   defp count_after(n) do
     numbers(
@@ -761,7 +1479,7 @@ defmodule Learning.Questions.Math do
 
     if List.last(sorted) <= 20,
       do: explain(question, Explain.compare(numbers, answer, word)),
-      else: question
+      else: explain(question, Explain.order(sorted, answer, word))
   end
 
   defp similar_two_digit do
@@ -771,6 +1489,22 @@ defmodule Learning.Questions.Math do
       [a * 10 + b, b * 10 + a, b * 10 + b, a * 10],
       Enum.random(["greatest", "least"])
     )
+  end
+
+  defp in_order do
+    [a, b, c] = 11..99 |> Enum.take_random(3) |> Enum.sort()
+
+    choices(
+      "Which list goes from least to greatest?",
+      "#{a}, #{b}, #{c}",
+      [
+        {"#{c}, #{b}, #{a}", "wrong_direction"},
+        {"#{b}, #{a}, #{c}", nil},
+        {"#{a}, #{c}, #{b}", nil}
+      ],
+      "Look at the tens first. Start with the smallest number."
+    )
+    |> explain(Explain.order([a, b, c]))
   end
 
   defp symbol(range) do
@@ -783,6 +1517,7 @@ defmodule Learning.Questions.Math do
       [{opposite, "wrong_direction"}, {"=", nil}],
       "The open side faces the bigger number."
     )
+    |> explain(Explain.symbol(a, b, answer))
   end
 
   defp half_past do
@@ -823,6 +1558,65 @@ defmodule Learning.Questions.Math do
     text
     |> numbers(answer, wrong, "Penny 1¢, nickel 5¢, dime 10¢, quarter 25¢.")
     |> relabel(&"#{&1}¢")
+  end
+
+  defp coin_picture(coins, total, wrong) do
+    "How much money is this?"
+    |> cents(total, wrong)
+    |> Map.put(:picture, {:named_coins, Explain.coin_values(coins)})
+    |> explain(Explain.coins(coins))
+  end
+
+  # `length` can fall between two marks, when the question asks "about how many"
+  defp ruler(length, words) do
+    unit = Enum.random(~w(inches centimeters))
+    answer = round(length)
+
+    numbers(
+      "#{words} #{unit} long is the pencil?",
+      answer,
+      near(answer),
+      "Look at where the pencil ends. Which number is it closest to?"
+    )
+    |> Map.put(:picture, {:ruler, length, unit, nil})
+    |> explain(Explain.ruler(length, unit))
+  end
+
+  defp fraction(text, answer) do
+    wrong =
+      for name <- ["One half", "One fourth", "One third"],
+          name != answer,
+          do: {name, "mixed_up_parts"}
+
+    choices(
+      text,
+      answer,
+      wrong ++ [{"One whole", nil}],
+      "2 equal parts are halves, 3 are thirds, and 4 are fourths."
+    )
+  end
+
+  defp most_votes("kindergarten"), do: 6
+  defp most_votes("first"), do: 9
+  defp most_votes("second"), do: 10
+
+  # A chart with a different number in each row
+  defp chart(grade, highest, size \\ 4) do
+    names = Enum.random(@charts)
+    counts = Enum.take_random(1..highest, size)
+    rows = names |> Enum.take(size) |> Enum.zip(counts)
+
+    kinds =
+      %{
+        "kindergarten" => [:pictograph],
+        "first" => [:tally, :pictograph],
+        "second" => [:tally, :pictograph, :bar_graph]
+      }[grade]
+
+    case Enum.random(kinds) do
+      :pictograph -> {rows, {:pictograph, "🙂", rows}}
+      kind -> {rows, {kind, rows}}
+    end
   end
 
   defp from_bank(bank, hint) do
@@ -893,6 +1687,12 @@ defmodule Learning.Questions.Math do
     {tens_a * 10 + ones_a, Enum.random(1..(9 - tens_a)) * 10 + Enum.random(1..(9 - ones_a))}
   end
 
+  defp three_digit_pair do
+    {a, b} = pair_without_carry()
+    hundreds = Enum.random(1..8)
+    {hundreds * 100 + a, Enum.random(1..(9 - hundreds)) * 100 + b}
+  end
+
   defp digits(a, b, c), do: a * 100 + b * 10 + c
 
   defp time(hour, minute) do
@@ -903,6 +1703,9 @@ defmodule Learning.Questions.Math do
 
   defp count(1, word), do: "1 #{word}"
   defp count(n, word), do: "#{n} #{word}s"
+
+  defp count_children(1), do: "1 child"
+  defp count_children(n), do: "#{n} children"
 
   defp place_name(100), do: "hundred"
   defp place_name(10), do: "ten"

@@ -1,6 +1,7 @@
 defmodule LearningWeb.GameLive do
   use LearningWeb, :live_view
 
+  import LearningWeb.PictureComponents
   import LearningWeb.PracticeComponents
 
   alias Learning.Practice
@@ -209,6 +210,7 @@ defmodule LearningWeb.GameLive do
             <span class={subject_badge_class(@subject)}><%= subject_label(@subject) %></span>
             <%= if Map.has_key?(question, :passage) do %><div class="passage-box"><%= question.passage %></div><% end %>
             <.clock :if={question[:clock]} hour={elem(question.clock, 0)} minute={elem(question.clock, 1)} />
+            <.picture :if={question[:picture]} picture={question.picture} />
             <div class="question-text"><%= question.question %></div>
             <div><%= for {option, idx} <- Enum.with_index(question.options) do %><button phx-click="select_answer" phx-value-answer={option} disabled={@show_result} class={"answer-btn #{answer_class(option, question, @selected_answer, @show_result, idx)}"}><span><%= option %></span><%= if @show_result && option == question.answer do %><span style="font-size: 1.5rem;">✓</span><% end %><%= if @show_result && option == @selected_answer && option != question.answer do %><span style="font-size: 1.5rem;">✗</span><% end %></button><% end %></div>
             <%= if !@show_result && !@show_hint do %><button phx-click="show_hint" class="hint-btn">💡 Milo's Hint</button><% end %>

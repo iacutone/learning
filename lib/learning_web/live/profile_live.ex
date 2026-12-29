@@ -61,7 +61,7 @@ defmodule LearningWeb.ProfileLive do
           }
         end)
 
-      %{grade: grade, skills: Learning.Questions.Math.check_skills(grade), seasons: seasons}
+      %{grade: grade, skills: Learning.Questions.Math.skills(grade), seasons: seasons}
     end
   end
 

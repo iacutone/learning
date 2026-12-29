@@ -8,7 +8,12 @@ defmodule LearningWeb.PracticeLiveTest do
 
   defp finished_check(user \\ nil) do
     session = Practice.start_check("first", user)
-    Enum.reduce(1..20, session, &Practice.answer_question(&2, &1, nil))
+
+    Enum.reduce(
+      1..Practice.check_length("first"),
+      session,
+      &Practice.answer_question(&2, &1, nil)
+    )
   end
 
   defp current(practice), do: practice.id |> Practice.get_session(nil) |> Practice.next_question()

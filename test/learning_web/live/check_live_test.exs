@@ -16,15 +16,22 @@ defmodule LearningWeb.CheckLiveTest do
   # A guest's finished check with nothing right
   defp finished_check(user \\ nil) do
     session = Practice.start_check("first", user)
-    Enum.reduce(1..20, session, &Practice.answer_question(&2, &1, nil))
+
+    Enum.reduce(
+      1..Practice.check_length("first"),
+      session,
+      &Practice.answer_question(&2, &1, nil)
+    )
   end
 
   test "a guest can take the check and see results", %{conn: conn} do
     {view, id} = start(conn)
 
-    for n <- 1..20 do
+    for n <- 1..Practice.check_length("second") do
       assert render(view) =~ ~r/Question\s+#{n}\s+of/
-      view |> element("button.answer-unknown") |> render_click()
+      question = id |> Practice.get_session(nil) |> Practice.next_question()
+      wrong = Enum.find(question.options, &(&1 != question.answer))
+      view |> element(~s|button[phx-value-answer="#{wrong}"]|) |> render_click()
     end
 
     assert_redirect(view, ~p"/check/#{id}/results")
@@ -45,6 +52,11 @@ defmodule LearningWeb.CheckLiveTest do
     refute html =~ "result-"
   end
 
+  test "needs an answer, as the Star test does", %{conn: conn} do
+    {view, _id} = start(conn)
+    refute render(view) =~ "know yet"
+  end
+
   test "picks up where it left off", %{conn: conn} do
     {view, id} = start(conn)
     view |> element("button.answer-red") |> render_click()
@@ -55,7 +67,7 @@ defmodule LearningWeb.CheckLiveTest do
 
   test "shows a clock for time questions", %{conn: conn} do
     {view, _id} = start(conn, "1st Grade")
-    for _ <- 1..4, do: view |> element("button.answer-unknown") |> render_click()
+    for _ <- 1..7, do: view |> element("button.answer-red") |> render_click()
     assert has_element?(view, "svg.clock")
   end
 

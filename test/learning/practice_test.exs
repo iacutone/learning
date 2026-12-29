@@ -18,20 +18,16 @@ defmodule Learning.PracticeTest do
   defp unknown(_q), do: nil
 
   describe "the math check" do
-    test "asks 20 different questions, four for each skill" do
+    test "asks different questions, following the plan for the grade" do
       for grade <- ~w(kindergarten first second) do
         session = grade |> Practice.start_check(nil) |> finish(&right/1)
+        plan = Learning.Questions.Math.check_plan(grade)
 
         assert session.completed_at
-        assert session.answers |> Enum.uniq_by(&{&1.question, &1.answer}) |> length() == 20
+        assert Enum.map(session.answers, & &1.skill) == plan
 
-        assert session.answers |> Enum.frequencies_by(& &1.skill) |> Map.values() == [
-                 4,
-                 4,
-                 4,
-                 4,
-                 4
-               ]
+        assert session.answers |> Enum.uniq_by(&{&1.question, &1.answer}) |> length() ==
+                 length(plan)
       end
     end
 
@@ -95,9 +91,9 @@ defmodule Learning.PracticeTest do
       plan = fn missed -> Practice.start_practice(check_missing(missed)).plan end
 
       assert Enum.count(plan.(["time"]), &(&1 == "time")) == 6
-      all = Learning.Questions.Math.check_skills("first")
+      all = Learning.Questions.Math.skills("first")
       assert all |> plan.() |> Enum.uniq() |> length() == 3
-      assert [] |> plan.() |> Enum.frequencies() |> Map.values() == [2, 2, 2, 2, 2]
+      assert [] |> plan.() |> Enum.uniq() |> length() == 10
     end
 
     test "all right takes ten new questions" do
@@ -167,11 +163,15 @@ defmodule Learning.PracticeTest do
     end
 
     test "a solid skill in a check always has a right answer at level 3" do
+      plan = Learning.Questions.Math.check_plan("second")
+      addition = for {"addition", index} <- Enum.with_index(plan), do: index + 1
+      assert length(addition) == 4
+
       for wrong <- 0..4 do
         check =
-          "first"
+          "second"
           |> Practice.start_check(nil)
-          |> finish(&if(div(&1.position - 1, 5) + 1 == wrong, do: nil, else: &1.answer))
+          |> finish(&if(&1.position == Enum.at([0 | addition], wrong), do: nil, else: &1.answer))
 
         assert Enum.all?(Practice.current_results(check), &(&1.status == :solid))
       end
@@ -200,6 +200,14 @@ defmodule Learning.PracticeTest do
       if stop?.(q),
         do: session,
         else: session |> Practice.answer_question(q.position, q.answer) |> finish_until(stop?)
+    end
+
+    test "works for checks from before a skill was added" do
+      check = check_missing(["time"])
+      Repo.delete_all(from a in Answer, where: a.session_id == ^check.id and a.skill == "data")
+
+      refute "data" in Enum.map(Practice.current_results(check), & &1.skill)
+      assert length(Practice.start_practice(check).plan) == 10
     end
 
     test "records hints" do
@@ -267,14 +275,15 @@ defmodule Learning.PracticeTest do
       Practice.skill_results(
         answers.("a", 3, 1, "counting_slip") ++
           answers.("b", 2, 2, "forgot_to_carry") ++
-          answers.("c", 1, 3, nil) ++ answers.("d", 3, 0, nil)
+          answers.("c", 1, 3, nil) ++ answers.("d", 1, 0, nil) ++ answers.("e", 2, 0, nil)
       )
 
     assert [
              %{skill: "a", status: :solid, mistake: nil},
              %{skill: "b", status: :unsure, mistake: "forgot_to_carry"},
              %{skill: "c", status: :shaky, mistake: nil},
-             %{skill: "d", status: :unsure}
+             %{skill: "d", status: :unsure},
+             %{skill: "e", status: :solid}
            ] = results
   end
 

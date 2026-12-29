@@ -76,7 +76,7 @@ defmodule LearningWeb.ProfileLiveTest do
   defp check(user, completed_at, picks) do
     session = Practice.start_check("first", user)
 
-    Enum.reduce(1..20, session, fn n, session ->
+    Enum.reduce(1..Practice.check_length("first"), session, fn n, session ->
       pick = if picks == :right, do: Practice.next_question(session).answer
       Practice.answer_question(session, n, pick)
     end)

@@ -598,6 +598,41 @@ header p, .header p {
 button, .btn { touch-action: manipulation; }
 .hint-btn { min-height: 44px; font-size: 1rem; }
 
+.coin-named { width: 66px; height: 66px; font-size: 0.8rem; }
+.coin-named.coin-25 { width: 76px; height: 76px; font-size: 0.95rem; }
+.coin-named.coin-10 { width: 56px; height: 56px; }
+.coin-named.coin-1 { width: 60px; height: 60px; }
+.pic-pencil { fill: #FFD93D; stroke: #8A6D00; stroke-width: 2; stroke-linejoin: round; }
+.pic-pencil polygon { fill: #F3D6B0; }
+.pic-marked rect { fill: #58D68D; }
+.pic-ruler { fill: #F5E6C8; stroke: #8A6D3B; stroke-width: 2; }
+.pic-end-line { stroke: #1E8449; stroke-width: 3; stroke-dasharray: 5 4; }
+.pic-part { fill: white; stroke: #3A7BD5; stroke-width: 4; stroke-linejoin: round; }
+.pic-part.pic-shaded { fill: #7FB3F5; }
+.chart { max-width: 440px; margin: 12px auto; border: 2px solid #BBB; border-radius: 12px; background: white; overflow: hidden; }
+.chart-row { display: flex; align-items: center; min-height: 36px; border-bottom: 1px solid #DDD; text-align: left; }
+.chart-row:last-child { border-bottom: none; }
+.chart-row strong { width: 105px; padding: 0 12px; flex-shrink: 0; color: #333; }
+.chart-marks { display: flex; flex-wrap: wrap; gap: 2px; padding: 4px 8px; border-left: 2px solid #BBB; font-size: 1.15rem; }
+.pic-grid { stroke: #DDD; stroke-width: 1; }
+.pic-bar { fill: #4D96FF; }
+.pic-label.pic-row { text-anchor: end; font-weight: 800; fill: #333; }
+.pic-cube { fill: #FF9F43; stroke: #8A4B00; stroke-width: 2; }
+.objects { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px 2px; max-width: 420px; margin: 12px auto; }
+.objects span { display: flex; flex-direction: column; align-items: center; font-size: 1.5rem; line-height: 1.2; }
+.objects small { font-size: 0.85rem; font-weight: 800; color: #333; }
+.line-up { display: flex; justify-content: center; gap: 8px; margin: 12px 0; font-size: 2.3rem; line-height: 1.3; }
+.line-up span { padding: 2px; border: 3px solid transparent; border-radius: 12px; }
+.line-up .line-up-marked { border-color: #2ECC71; background: white; }
+.groups { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 12px 0; font-size: 1.4rem; }
+.groups div { padding: 2px 14px; background: white; border: 2px solid #BBB; border-radius: 50px; }
+.pairs { display: grid; grid-template-rows: repeat(2, 20px); grid-auto-flow: column; justify-content: center; gap: 6px 10px; margin: 16px 0; }
+.pairs span { width: 20px; height: 20px; border-radius: 50%; background: #4D96FF; }
+.pairs .pair-left-over { background: #FF9F43; }
+.chart-key { padding: 3px 12px; font-size: 0.9rem; font-weight: 700; color: #555; text-align: center; }
+.tally { width: 44px; height: 34px; margin-right: 6px; }
+.tally line { stroke: #333; stroke-width: 3; stroke-linecap: round; }
+
 /* Tablets: bigger text and pictures, with answers two by two */
 @media (min-width: 700px) {
   .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -623,6 +658,13 @@ button, .btn { touch-action: manipulation; }
   .picture-shape { max-width: 200px; }
   .blocks { --cell: 9px; }
   .blocks-small { --cell: 5px; }
+  .chart { margin: 0 auto 10px; }
+  .chart-row { min-height: 30px; }
+  .chart-marks { padding: 1px 8px; }
+  .tally { height: 28px; }
+  .question-text { margin-bottom: 14px; }
+  .answers { gap: 12px; }
+  .answers .answer-btn { padding: 15px 24px; }
 }
 
 @media print {
