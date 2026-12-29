@@ -39,6 +39,9 @@ jobs:
           SES_SECRET_ACCESS_KEY=${{ secrets.SES_SECRET_ACCESS_KEY }}
           DATABASE_PATH=${{ secrets.DATABASE_PATH }}
           HETZNER_HOST=5.161.60.147
+          LITESTREAM_ACCESS_KEY_ID=${{ secrets.LITESTREAM_ACCESS_KEY_ID }}
+          LITESTREAM_SECRET_ACCESS_KEY=${{ secrets.LITESTREAM_SECRET_ACCESS_KEY }}
+          REPLICA_URL=${{ secrets.REPLICA_URL }}
           SECRET_KEY_BASE=${{ secrets.SECRET_KEY_BASE }}
           EOF
           chmod 600 .kamal/secrets
