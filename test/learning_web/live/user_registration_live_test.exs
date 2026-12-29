@@ -54,6 +54,21 @@ defmodule LearningWeb.UserRegistrationLiveTest do
       assert response =~ "Bye Bye" or response =~ "Log out" or response =~ "log_out"
     end
 
+    test "still works when the confirmation email can't be sent", %{conn: conn} do
+      Learning.FailingMailAdapter.use_for_test()
+      {:ok, lv, _html} = live(conn, ~p"/users/register")
+
+      form = form(lv, "#registration_form", user: valid_user_attributes())
+
+      log = ExUnit.CaptureLog.capture_log(fn -> render_submit(form) end)
+      assert log =~ "MessageRejected"
+      refute log =~ "@"
+
+      conn = follow_trigger_action(form, conn)
+      assert redirected_to(conn) == ~p"/"
+      assert get_session(conn, :user_token)
+    end
+
     test "renders errors for duplicated email", %{conn: conn} do
       {:ok, lv, _html} = live(conn, ~p"/users/register")
 

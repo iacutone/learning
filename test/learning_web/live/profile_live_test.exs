@@ -35,6 +35,34 @@ defmodule LearningWeb.ProfileLiveTest do
       assert html =~ "Solid"
     end
 
+    test "asks for the email to be confirmed", %{conn: conn, user: user} do
+      {:ok, view, html} = live(conn, ~p"/profile")
+      assert html =~ user.email
+
+      assert view |> element("button", "Send me a link") |> render_click() =~ "Check your inbox"
+
+      Swoosh.TestAssertions.assert_email_sent(
+        to: user.email,
+        subject: "Confirm your Learning account"
+      )
+    end
+
+    test "says so when the confirmation email can't be sent", %{conn: conn} do
+      Learning.FailingMailAdapter.use_for_test()
+      {:ok, view, _html} = live(conn, ~p"/profile")
+
+      ExUnit.CaptureLog.capture_log(fn ->
+        assert view |> element("button", "Send me a link") |> render_click() =~
+                 "couldn&#39;t send"
+      end)
+    end
+
+    test "leaves confirmed users alone", %{conn: conn, user: user} do
+      user |> Learning.Accounts.User.confirm_changeset() |> Repo.update!()
+      {:ok, view, _html} = live(conn, ~p"/profile")
+      refute has_element?(view, "#confirm-email")
+    end
+
     test "shows practice games", %{conn: conn, user: user} do
       answers = for n <- 1..10, do: answer(n, n <= 8)
       Practice.save_game(user, "math", "first", answers)
