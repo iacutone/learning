@@ -1,107 +1,840 @@
 defmodule Learning.Questions.Math do
-  @moduledoc "Math questions organized by grade level, aligned with Star Math assessments"
+  @moduledoc """
+  Generates math questions for kindergarten to 2nd grade.
 
-  def kindergarten do
-    [
-      # Counting & Cardinality — count to 100, count objects, write numerals
-      %{id: 1, type: "counting", question: "What number comes after 7?", options: ["6", "7", "8", "9"], answer: "8", hint: "Count forward from 7."},
-      %{id: 2, type: "counting", question: "What number comes before 5?", options: ["3", "4", "6", "7"], answer: "4", hint: "Count backwards from 5."},
-      %{id: 3, type: "counting", question: "What number is missing? 1, 2, 3, __, 5", options: ["1", "4", "6", "7"], answer: "4", hint: "Count forward: 1, 2, 3, ..."},
-      %{id: 4, type: "counting", question: "Which group has more? ● ● ● or ● ● ● ● ●", options: ["The group of 3", "The group of 5", "They are equal", "Can't tell"], answer: "The group of 5", hint: "Count each group carefully."},
-      %{id: 5, type: "counting", question: "What number comes after 19?", options: ["18", "20", "21", "10"], answer: "20", hint: "Count forward from 19."},
-      # Skip counting by 10s
-      %{id: 6, type: "skip_counting", question: "What comes next? 10, 20, 30, __", options: ["31", "35", "40", "50"], answer: "40", hint: "Count by 10s!"},
-      %{id: 7, type: "skip_counting", question: "What comes next? 2, 4, 6, 8, __", options: ["9", "10", "11", "12"], answer: "10", hint: "Count by 2s!"},
-      # Addition within 10 — number bonds, decomposing
-      %{id: 8, type: "addition", question: "What is 3 + 2?", options: ["4", "5", "6", "7"], answer: "5", hint: "Count on from 3: 4, 5."},
-      %{id: 9, type: "addition", question: "What is 4 + 4?", options: ["6", "7", "8", "9"], answer: "8", hint: "Double 4!"},
-      %{id: 10, type: "addition", question: "There are 3 cats and 2 dogs. How many animals in all?", options: ["4", "5", "6", "7"], answer: "5", hint: "Add the cats and dogs: 3 + 2."},
-      %{id: 11, type: "addition", question: "5 + __ = 7", options: ["1", "2", "3", "4"], answer: "2", hint: "What do you add to 5 to get 7?"},
-      # Subtraction within 10
-      %{id: 12, type: "subtraction", question: "What is 5 - 2?", options: ["2", "3", "4", "5"], answer: "3", hint: "Start at 5 and count back 2."},
-      %{id: 13, type: "subtraction", question: "6 - __ = 4", options: ["1", "2", "3", "4"], answer: "2", hint: "What do you take away from 6 to get 4?"},
-      # Comparing & ordering
-      %{id: 14, type: "compare", question: "Which number is greater: 8 or 5?", options: ["5", "8", "They are equal", "Can't tell"], answer: "8", hint: "Think about which is farther along when you count."},
-      %{id: 15, type: "compare", question: "Which number is less: 3 or 7?", options: ["3", "7", "They are equal", "Can't tell"], answer: "3", hint: "Which comes first when you count?"},
-      # Shapes & geometry
-      %{id: 16, type: "geometry", question: "How many sides does a triangle have?", options: ["2", "3", "4", "5"], answer: "3", hint: "Tri- means three!"},
-      %{id: 17, type: "geometry", question: "Which shape is round with no corners?", options: ["Square", "Triangle", "Circle", "Rectangle"], answer: "Circle", hint: "Think about a coin or a wheel."},
-      %{id: 18, type: "geometry", question: "How many corners does a square have?", options: ["2", "3", "4", "5"], answer: "4", hint: "Count the corners on a square piece of paper."},
-      # Measurement
-      %{id: 19, type: "measurement", question: "Which is longer — a school bus or a pencil?", options: ["Pencil", "School bus", "They are the same", "Can't tell"], answer: "School bus", hint: "Think about how big each one is."},
-      # Ordinal numbers
-      %{id: 20, type: "ordinal", question: "In a line of 5 children, Sam is after the 2nd person. What position is Sam in?", options: ["1st", "2nd", "3rd", "4th"], answer: "3rd", hint: "Count: 1st, 2nd, then who is next?"}
+  Every skill has three levels within a grade: 1 is easier, 2 is about grade
+  level and 3 is harder. Wrong answers come from common mistakes where possible,
+  and `:mistakes` maps those options to the mistake behind them.
+
+  Questions use the process's random state, so seeding `:rand` first makes them
+  repeatable.
+
+  Ranges follow Florida's B.E.S.T. math standards for each grade.
+  """
+
+  @skills %{
+    "kindergarten" =>
+      ~w(counting comparing addition subtraction shapes skip_counting measurement),
+    "first" =>
+      ~w(addition subtraction place_value word_problems time comparing skip_counting shapes measurement),
+    "second" =>
+      ~w(addition subtraction place_value word_problems money time comparing skip_counting equal_groups even_odd shapes measurement)
+  }
+
+  @names ~w(Mia Sam Leo Ava Noah Zoe Eli Rosa)
+  @things ~w(stickers marbles crayons books shells grapes)
+
+  # {question, answer, wrong answers}
+  @shapes %{
+    1 => [
+      {"Which shape is round with no corners?", "Circle", ~w(Square Triangle Rectangle)},
+      {"Which shape has 3 sides?", "Triangle", ~w(Circle Square Rectangle)},
+      {"Which shape has 4 sides that are all the same length?", "Square",
+       ~w(Circle Triangle Rectangle)},
+      {"Which shape does a slice of pizza look like?", "Triangle", ~w(Circle Square Rectangle)},
+      {"Which shape does a door look like?", "Rectangle", ~w(Circle Triangle Sphere)}
+    ],
+    2 => [
+      {"How many sides does a triangle have?", "3", ~w(2 4 5)},
+      {"How many corners does a square have?", "4", ~w(2 3 5)},
+      {"How many sides does a rectangle have?", "4", ~w(2 3 6)},
+      {"How many corners does a circle have?", "0", ~w(1 2 4)},
+      {"How many corners does a triangle have?", "3", ~w(0 2 4)}
+    ],
+    3 => [
+      {"Which solid shape does a ball look like?", "Sphere", ~w(Cube Cone Cylinder)},
+      {"Which solid shape does a number cube look like?", "Cube", ~w(Sphere Cone Cylinder)},
+      {"Which solid shape does a party hat look like?", "Cone", ~w(Sphere Cube Cylinder)},
+      {"Which solid shape does a can of soup look like?", "Cylinder", ~w(Sphere Cube Cone)},
+      {"Which of these is a flat shape?", "Circle", ~w(Sphere Cube Cone)}
+    ],
+    4 => [
+      {"How many faces does a cube have?", "6", ~w(4 8 12)},
+      {"How many corners does a cube have?", "8", ~w(4 6 12)},
+      {"How many sides does a pentagon have?", "5", ~w(4 6 8)},
+      {"How many sides does an octagon have?", "8", ~w(5 6 7)},
+      {"How many sides does a hexagon have?", "6", ~w(4 5 8)}
     ]
+  }
+
+  @measurement [
+    {"Which tool tells you how long something is?", "Ruler", ~w(Scale Thermometer Clock)},
+    {"Which tool tells you how heavy something is?", "Scale", ~w(Ruler Thermometer Clock)},
+    {"Which tool tells you how hot or cold it is?", "Thermometer", ~w(Ruler Scale Clock)},
+    {"Which of these is the longest?", "School bus", ["Pencil", "Bed", "Shoe"]},
+    {"Which of these is the heaviest?", "Elephant", ["Cat", "Chair", "Feather"]}
+  ]
+
+  @doc "All skills for a grade. The first five are the ones the math check covers."
+  def skills(grade), do: Map.fetch!(@skills, grade)
+
+  @doc "The skills covered by the math check."
+  def check_skills(grade), do: grade |> skills() |> Enum.take(5)
+
+  @doc "Returns `count` different questions across a grade's skills."
+  def practice_set(grade, count) do
+    skills = grade |> skills() |> Enum.shuffle()
+
+    skills
+    |> Stream.cycle()
+    |> Enum.take(count)
+    |> Enum.reduce([], fn skill, questions ->
+      [
+        new_question(skill, grade, Enum.random(1..3), Enum.map(questions, &key/1))
+        | questions
+      ]
+    end)
+    |> Enum.shuffle()
   end
 
-  def first_grade do
-    [
-      # Addition & Subtraction within 20
-      %{id: 1, type: "addition", question: "What is 7 + 5?", options: ["10", "11", "12", "13"], answer: "12", hint: "Count on from 7: 8, 9, 10, 11, 12."},
-      %{id: 2, type: "subtraction", question: "What is 13 - 5?", options: ["6", "7", "8", "9"], answer: "8", hint: "Start at 13 and count back 5."},
-      %{id: 3, type: "addition", question: "What is 9 + 6?", options: ["13", "14", "15", "16"], answer: "15", hint: "Make 10 first: 9 + 1 = 10, then add 5 more."},
-      %{id: 4, type: "subtraction", question: "What is 16 - 7?", options: ["7", "8", "9", "10"], answer: "9", hint: "Think: 7 + ? = 16."},
-      %{id: 5, type: "addition", question: "What is 8 + 8?", options: ["14", "15", "16", "17"], answer: "16", hint: "Double 8!"},
-      # Place value (tens and ones)
-      %{id: 6, type: "place_value", question: "How many tens are in the number 34?", options: ["1", "2", "3", "4"], answer: "3", hint: "The tens digit is the first number: 3 tens and 4 ones."},
-      %{id: 7, type: "place_value", question: "What is the value of the digit 2 in 25?", options: ["2", "5", "20", "52"], answer: "20", hint: "The 2 is in the tens place, so it means 2 tens = 20."},
-      %{id: 8, type: "place_value", question: "Which number has 4 tens and 7 ones?", options: ["74", "47", "407", "470"], answer: "47", hint: "4 tens = 40, plus 7 ones = 47."},
-      %{id: 9, type: "place_value", question: "What is 10 more than 36?", options: ["37", "46", "56", "26"], answer: "46", hint: "Adding 10 changes only the tens digit."},
-      # Comparing numbers
-      %{id: 10, type: "compare", question: "Which number is greater: 52 or 45?", options: ["45", "52", "They are equal", "Can't tell"], answer: "52", hint: "Compare the tens digit first."},
-      %{id: 11, type: "compare", question: "Which symbol makes this true? 38 __ 83", options: [">", "<", "=", "+"], answer: "<", hint: "38 is less than 83."},
-      # Number line
-      %{id: 12, type: "number_line", question: "On a number line from 0 to 20, what number is halfway between 10 and 20?", options: ["12", "14", "15", "16"], answer: "15", hint: "Count from 10 to 20 and find the middle."},
-      # Skip counting
-      %{id: 13, type: "skip_counting", question: "What comes next? 5, 10, 15, 20, __", options: ["22", "23", "24", "25"], answer: "25", hint: "Count by 5s!"},
-      # Word problems
-      %{id: 14, type: "word_problem", question: "Emma has 8 crayons. She gives 3 to a friend. How many does she have left?", options: ["4", "5", "6", "7"], answer: "5", hint: "She started with 8 and gave away 3: 8 - 3 = ?"},
-      %{id: 15, type: "word_problem", question: "There are 6 birds on a fence. 4 more land. How many birds are there now?", options: ["8", "9", "10", "11"], answer: "10", hint: "Add the birds together: 6 + 4."},
-      # Geometry
-      %{id: 16, type: "geometry", question: "How many sides does a rectangle have?", options: ["2", "3", "4", "5"], answer: "4", hint: "Count the sides of a door or a book."},
-      %{id: 17, type: "geometry", question: "Which shape has 3 sides and 3 corners?", options: ["Circle", "Square", "Triangle", "Rectangle"], answer: "Triangle", hint: "Tri- means three!"},
-      # Measurement
-      %{id: 18, type: "measurement", question: "You use a ruler to measure ___.", options: ["weight", "time", "length", "temperature"], answer: "length", hint: "What does a ruler tell you about an object?"},
-      # Telling time
-      %{id: 19, type: "time", question: "If the short hand points to 3 and the long hand points to 12, what time is it?", options: ["12:03", "3:00", "3:12", "12:30"], answer: "3:00", hint: "The short hand shows the hour, the long hand on 12 means exactly on the hour."},
-      %{id: 20, type: "time", question: "How many minutes are in 1 hour?", options: ["12", "30", "60", "100"], answer: "60", hint: "There are 60 minutes in an hour."}
-    ]
+  @doc "Generates a question that isn't in `seen`, unless there are none left."
+  def new_question(skill, grade, level, seen) do
+    questions = Enum.map(1..40, fn _ -> generate(skill, grade, level) end)
+    Enum.find(questions, hd(questions), &(key(&1) not in seen))
   end
 
-  def second_grade do
-    [
-      # Addition & subtraction within 100
-      %{id: 1, type: "addition", question: "What is 24 + 38?", options: ["52", "62", "72", "82"], answer: "62", hint: "Add the ones first (4 + 8 = 12), carry the 1, then add the tens."},
-      %{id: 2, type: "subtraction", question: "What is 73 - 28?", options: ["35", "45", "55", "65"], answer: "45", hint: "Try 73 - 30 = 43, then add 2 back: 45."},
-      %{id: 3, type: "addition", question: "What is 56 + 35?", options: ["81", "91", "101", "111"], answer: "91", hint: "Add ones: 6 + 5 = 11, carry 1, then 50 + 30 + 10 = 91."},
-      %{id: 4, type: "subtraction", question: "What is 82 - 47?", options: ["25", "35", "45", "55"], answer: "35", hint: "Try 82 - 50 = 32, then add 3 back: 35."},
-      # Place value within 1000
-      %{id: 5, type: "place_value", question: "What is the value of the 5 in 352?", options: ["5", "50", "500", "5000"], answer: "50", hint: "The 5 is in the tens place: 5 × 10 = 50."},
-      %{id: 6, type: "place_value", question: "Which number has 3 hundreds, 4 tens, and 2 ones?", options: ["234", "324", "342", "432"], answer: "342", hint: "3 hundreds = 300, 4 tens = 40, 2 ones = 2."},
-      %{id: 7, type: "place_value", question: "What is 100 more than 456?", options: ["446", "457", "556", "566"], answer: "556", hint: "Adding 100 changes only the hundreds digit."},
-      # Expanded form
-      %{id: 8, type: "place_value", question: "Which shows 247 in expanded form?", options: ["200 + 40 + 7", "200 + 47", "20 + 4 + 7", "2 + 4 + 7"], answer: "200 + 40 + 7", hint: "Break each digit into its place value."},
-      # Comparing numbers to 1000
-      %{id: 9, type: "compare", question: "Which number is greatest: 487, 478, or 874?", options: ["487", "478", "874", "They are equal"], answer: "874", hint: "Compare the hundreds digit first."},
-      # Skip counting
-      %{id: 10, type: "skip_counting", question: "What comes next? 100, 200, 300, 400, __", options: ["410", "450", "490", "500"], answer: "500", hint: "Count by 100s!"},
-      %{id: 11, type: "skip_counting", question: "What comes next? 5, 10, 15, 20, 25, __", options: ["26", "28", "30", "35"], answer: "30", hint: "Count by 5s!"},
-      # Equal groups (Star Math 2nd grade — not formal multiplication notation)
-      %{id: 12, type: "equal_groups", question: "There are 3 bags with 4 apples in each bag. How many apples are there in all?", options: ["7", "10", "12", "14"], answer: "12", hint: "Add equal groups: 4 + 4 + 4 = ?"},
-      %{id: 13, type: "equal_groups", question: "There are 5 groups of 2 stars. How many stars in all?", options: ["7", "8", "10", "12"], answer: "10", hint: "Count by 2s, five times: 2, 4, 6, 8, 10."},
-      # Word problems (two-step)
-      %{id: 14, type: "word_problem", question: "A jar has 85 marbles. 36 are taken out. How many are left?", options: ["39", "49", "59", "69"], answer: "49", hint: "85 - 36 = ?"},
-      %{id: 15, type: "word_problem", question: "There are 4 rows of 6 chairs. How many chairs in all?", options: ["20", "22", "24", "26"], answer: "24", hint: "Add 4 equal groups of 6: 6 + 6 + 6 + 6."},
-      # Geometry
-      %{id: 16, type: "geometry", question: "How many faces does a cube have?", options: ["4", "5", "6", "8"], answer: "6", hint: "Think of a dice — top, bottom, front, back, left, right."},
-      # Measurement
-      %{id: 17, type: "measurement", question: "Which tool measures how heavy something is?", options: ["Ruler", "Scale", "Thermometer", "Clock"], answer: "Scale", hint: "You stand on one to find your weight."},
-      # Money
-      %{id: 18, type: "money", question: "You have 1 quarter and 1 dime. How many cents do you have?", options: ["30¢", "35¢", "40¢", "45¢"], answer: "35¢", hint: "A quarter = 25¢, a dime = 10¢. Add them together."},
-      # Time
-      %{id: 19, type: "time", question: "How many minutes is half an hour?", options: ["15", "30", "45", "60"], answer: "30", hint: "Half of 60 minutes is..."},
-      # Even and odd
-      %{id: 20, type: "number_sense", question: "Which of these numbers is even?", options: ["13", "17", "22", "35"], answer: "22", hint: "Even numbers can be split into equal pairs with nothing left over."}
-    ]
+  @doc "Identifies a question. Clock questions share their wording, so the answer counts too."
+  def key(question), do: {question.question, question.answer}
+
+  @doc "Generates one question."
+  def generate(skill, grade, level) when level in 1..3 do
+    skill
+    |> build(grade, level)
+    |> Map.merge(%{type: skill, level: level})
   end
+
+  # Counting
+
+  defp build("counting", _grade, 1) do
+    n = Enum.random(1..9)
+    count_after(n)
+  end
+
+  defp build("counting", _grade, 2) do
+    n = Enum.random(5..19)
+
+    case Enum.random([:before, :missing]) do
+      :before ->
+        numbers(
+          "What number comes just before #{n}?",
+          n - 1,
+          [{n + 1, "wrong_direction"}, {n - 2, "counting_slip"}],
+          "Count up to #{n}. What did you say just before it?"
+        )
+
+      :missing ->
+        numbers(
+          "What number is missing? #{n - 2}, #{n - 1}, __, #{n + 1}",
+          n,
+          [{n + 2, "counting_slip"}, {n - 3, "wrong_direction"}],
+          "Start at #{n - 2} and count."
+        )
+    end
+  end
+
+  # Crossing into the next ten, such as 29 to 30
+  defp build("counting", _grade, 3), do: count_after(Enum.random(2..9) * 10 - 1)
+
+  # Comparing
+
+  defp build("comparing", "kindergarten", 1), do: extreme(Enum.take_random(1..10, 4), "greatest")
+
+  defp build("comparing", "kindergarten", 2),
+    do: extreme(Enum.take_random(5..20, 4), Enum.random(["greatest", "least"]))
+
+  defp build("comparing", "kindergarten", 3) do
+    n = Enum.random(4..18)
+
+    numbers(
+      "Which number is more than #{n - 1} but less than #{n + 1}?",
+      n,
+      [{n - 2, "wrong_direction"}, {n + 2, "wrong_direction"}, {n - 3, "wrong_direction"}],
+      "Count up from #{n - 1}."
+    )
+  end
+
+  defp build("comparing", "first", 1) do
+    tens = Enum.take_random(1..9, 4)
+    extreme(Enum.map(tens, &(&1 * 10 + Enum.random(0..9))), "greatest")
+  end
+
+  defp build("comparing", "first", 2), do: similar_two_digit()
+  defp build("comparing", "first", 3), do: symbol(11..99)
+  defp build("comparing", "second", 1), do: similar_two_digit()
+
+  defp build("comparing", "second", 2) do
+    [a, b, c] = 1..9 |> Enum.take_random(3) |> Enum.sort(:desc)
+
+    extreme(
+      [digits(a, b, c), digits(a, c, b), digits(b, a, c), digits(c, a, b)],
+      Enum.random(["greatest", "least"])
+    )
+  end
+
+  defp build("comparing", "second", 3), do: symbol(101..999)
+
+  # Addition
+
+  defp build("addition", "kindergarten", 1), do: small_sum(2..5)
+  defp build("addition", "kindergarten", 2), do: small_sum(6..10)
+
+  defp build("addition", "kindergarten", 3) do
+    sum = Enum.random(5..10)
+    missing_addend(Enum.random(1..(sum - 1)), sum, [])
+  end
+
+  defp build("addition", "first", 1), do: small_sum(6..10)
+
+  defp build("addition", "first", 2) do
+    {a, b} = pair_over_ten()
+    add(a, b, near(a + b), "Make 10 first, then add what is left.")
+  end
+
+  defp build("addition", "first", 3) do
+    {ones, b} = pair_over_ten()
+    a = Enum.random(1..8) * 10 + ones
+
+    add(
+      a,
+      b,
+      [{a + b - 10, "forgot_to_carry"} | near(a + b)],
+      "Add the ones first. Do they make a new ten?"
+    )
+  end
+
+  defp build("addition", "second", 1) do
+    {a, b} = pair_without_carry()
+    add(a, b, [{a + b + 10, nil}, {a + b + 1, "counting_slip"}], "Add the ones, then the tens.")
+  end
+
+  defp build("addition", "second", 2) do
+    {a, b} = pair_with_carry()
+
+    add(
+      a,
+      b,
+      [{a + b - 10, "forgot_to_carry"}, {a + b + 10, nil}, {a + b - 1, "counting_slip"}],
+      "Add the ones first. Carry the new ten."
+    )
+  end
+
+  defp build("addition", "second", 3) do
+    {a, b} = pair_with_carry()
+    missing_addend(a, a + b, [{b + 10, "forgot_to_borrow"}])
+  end
+
+  # Subtraction
+
+  defp build("subtraction", "kindergarten", 1), do: small_difference(2..5)
+  defp build("subtraction", "kindergarten", 2), do: small_difference(6..10)
+
+  defp build("subtraction", "kindergarten", 3) do
+    a = Enum.random(5..10)
+    missing_subtrahend(a, Enum.random(1..(a - 1)), [])
+  end
+
+  defp build("subtraction", "first", 1), do: small_difference(6..10)
+
+  defp build("subtraction", "first", 2) do
+    {a, b} = pair_over_ten()
+    subtract(a + b, a, near(b), "Go back to 10 first, then take away the rest.")
+  end
+
+  defp build("subtraction", "first", 3) do
+    ones = Enum.random(0..8)
+    tens = Enum.random(2..9) * 10
+    b = Enum.random((ones + 1)..9)
+    answer = tens + ones - b
+
+    subtract(
+      tens + ones,
+      b,
+      [
+        {answer + 10, "forgot_to_borrow"},
+        {tens + b - ones, "flipped_digits"},
+        {answer - 1, "counting_slip"}
+      ],
+      "Go back to #{tens} first, then take away the rest."
+    )
+  end
+
+  defp build("subtraction", "second", 1) do
+    {a, b} = pair_without_carry()
+
+    subtract(
+      a + b,
+      a,
+      [{b + 10, nil}, {b + 1, "counting_slip"}],
+      "Subtract the ones, then the tens."
+    )
+  end
+
+  defp build("subtraction", "second", 2) do
+    {a, b} = pair_with_carry()
+    total = a + b
+
+    subtract(
+      total,
+      a,
+      [
+        {b + 10, "forgot_to_borrow"},
+        {(div(total, 10) - div(a, 10)) * 10 + rem(a, 10) - rem(total, 10), "flipped_digits"},
+        {b - 1, "counting_slip"}
+      ],
+      "There aren't enough ones, so borrow a ten."
+    )
+  end
+
+  defp build("subtraction", "second", 3) do
+    {a, b} = pair_with_carry()
+    missing_subtrahend(a + b, a, [{b + 10, "forgot_to_borrow"}])
+  end
+
+  # Place value
+
+  defp build("place_value", "first", 1) do
+    [tens, ones] = Enum.take_random(1..9, 2)
+    n = tens * 10 + ones
+
+    numbers(
+      "How many tens are in #{n}?",
+      tens,
+      [{ones, "wrong_place"}, {n, "wrong_place"}, {tens + ones, nil}],
+      "The tens digit comes first."
+    )
+  end
+
+  defp build("place_value", "first", 2) do
+    [tens, ones] = Enum.take_random(1..9, 2)
+
+    numbers(
+      "Which number has #{count(tens, "ten")} and #{count(ones, "one")}?",
+      tens * 10 + ones,
+      [{ones * 10 + tens, "wrong_place"}, {tens + ones, nil}, {tens * 100 + ones, "wrong_place"}],
+      "Count the tens first: #{Enum.map_join(1..tens, ", ", &(&1 * 10))}."
+    )
+  end
+
+  defp build("place_value", "first", 3) do
+    n = Enum.random(21..79)
+    {word, step} = Enum.random([{"more", 10}, {"less", -10}])
+
+    numbers(
+      "What is 10 #{word} than #{n}?",
+      n + step,
+      [
+        {n + div(step, 10), "wrong_place"},
+        {n - step, "wrong_direction"},
+        {n - div(step, 10), "wrong_place"}
+      ],
+      "Only the tens digit changes."
+    )
+  end
+
+  defp build("place_value", "second", 1) do
+    [a, b, c] = Enum.take_random(1..9, 3)
+    {digit, place} = Enum.random([{a, 100}, {b, 10}, {c, 1}])
+
+    wrong = for p <- [1, 10, 100, 1000], p != place, do: {digit * p, "wrong_place"}
+
+    numbers(
+      "What is the value of the #{digit} in #{digits(a, b, c)}?",
+      digit * place,
+      wrong,
+      "Is the #{digit} in the hundreds, tens or ones place?"
+    )
+  end
+
+  defp build("place_value", "second", 2) do
+    [a, c] = Enum.take_random(1..9, 2)
+    b = Enum.random(Enum.to_list(0..9) -- [a, c])
+
+    numbers(
+      "Which number has #{count(a, "hundred")}, #{count(b, "ten")} and #{count(c, "one")}?",
+      digits(a, b, c),
+      [
+        {digits(a, c, b), "wrong_place"},
+        {digits(c, b, a), "wrong_place"},
+        {digits(b, a, c), "wrong_place"}
+      ],
+      "Write the hundreds, then the tens, then the ones."
+    )
+  end
+
+  # Crossing a hundred, such as 10 more than 295
+  defp build("place_value", "second", 3) do
+    hundreds = Enum.random(2..8) * 100
+    ones = Enum.random(0..9)
+
+    case Enum.random(["more", "less"]) do
+      "more" ->
+        n = hundreds + 90 + ones
+
+        numbers(
+          "What is 10 more than #{n}?",
+          n + 10,
+          [{n - 90, "forgot_to_carry"}, {n + 1, "wrong_place"}, {n + 100, "wrong_place"}],
+          "9 tens and 1 more ten make a new hundred."
+        )
+
+      "less" ->
+        n = hundreds + ones
+
+        numbers(
+          "What is 10 less than #{n}?",
+          n - 10,
+          [{n + 90, "forgot_to_borrow"}, {n - 1, "wrong_place"}, {n - 100, "wrong_place"}],
+          "There are no tens to take away, so borrow from the hundreds."
+        )
+    end
+  end
+
+  # Word problems
+
+  defp build("word_problems", "first", 1), do: story(Enum.random(3..6), Enum.random(2..4))
+
+  defp build("word_problems", "first", 2) do
+    {a, b} = pair_over_ten()
+    story(a, b)
+  end
+
+  defp build("word_problems", "first", 3) do
+    {a, b} = pair_over_ten()
+    [name, other] = Enum.take_random(@names, 2)
+    thing = Enum.random(@things)
+
+    numbers(
+      "#{name} has #{a + b} #{thing}. #{other} has #{a} #{thing}. How many more #{thing} does #{name} have than #{other}?",
+      b,
+      [{a + b + a, "wrong_operation"}, {a + b, nil}, {b + 1, "counting_slip"}],
+      "\"How many more\" asks for the difference. Subtract."
+    )
+  end
+
+  defp build("word_problems", "second", 1) do
+    {a, b} = pair_without_carry()
+    story(a, b)
+  end
+
+  defp build("word_problems", "second", 2) do
+    {a, b} = pair_with_carry()
+    story(a, b)
+  end
+
+  defp build("word_problems", "second", 3) do
+    a = Enum.random(20..50)
+    b = Enum.random(10..30)
+    c = Enum.random(5..15)
+    name = Enum.random(@names)
+    thing = Enum.random(@things)
+
+    numbers(
+      "#{name} has #{a} #{thing}. #{name} gets #{b} more, then gives away #{c}. How many #{thing} does #{name} have now?",
+      a + b - c,
+      [{a + b, "skipped_step"}, {a + b + c, "wrong_operation"}, {a + b - c + 10, nil}],
+      "There are two steps. Add first, then subtract."
+    )
+  end
+
+  # Time
+
+  defp build("time", "first", 1) do
+    hour = Enum.random(1..12)
+
+    clock(hour, 0, [
+      {time(12, hour * 5), "mixed_up_hands"},
+      {time(hour + 1, 0), nil},
+      {time(hour, 30), nil},
+      {time(hour + 2, 0), nil}
+    ])
+  end
+
+  defp build("time", "first", 2), do: half_past()
+
+  defp build("time", "first", 3) do
+    hour = Enum.random(1..12)
+
+    choices(
+      "Which clock time means half past #{hour}?",
+      time(hour, 30),
+      [
+        {time(hour + 1, 30), "wrong_hour"},
+        {time(6, hour * 5), "mixed_up_hands"},
+        {time(hour, 0), nil},
+        {time(hour, 15), nil}
+      ],
+      "Half an hour is 30 minutes."
+    )
+  end
+
+  defp build("time", "second", 1), do: half_past()
+
+  defp build("time", "second", 2), do: five_minutes(5..25//5)
+
+  # The hour hand is close to the next hour, which makes it easy to misread.
+  defp build("time", "second", 3), do: five_minutes(35..55//5)
+
+  # Money
+
+  defp build("money", _grade, 1) do
+    dimes = Enum.random(1..6)
+    pennies = Enum.random(2..9)
+
+    cents(
+      "You have #{coins(dimes, "dime")} and #{coins(pennies, "penny")}. How much money is that?",
+      dimes * 10 + pennies,
+      [
+        {dimes + pennies, "counted_coins"},
+        {dimes * 5 + pennies, "mixed_up_coins"},
+        {dimes * 10 + pennies + 10, nil}
+      ]
+    )
+  end
+
+  defp build("money", _grade, 2) do
+    quarters = Enum.random(1..2)
+    [dimes, nickels] = Enum.take_random(1..4, 2)
+    total = quarters * 25 + dimes * 10 + nickels * 5
+
+    cents(
+      "You have #{coins(quarters, "quarter")}, #{coins(dimes, "dime")} and #{coins(nickels, "nickel")}. How much money is that?",
+      total,
+      [
+        {quarters * 25 + dimes * 5 + nickels * 10, "mixed_up_coins"},
+        {quarters + dimes + nickels, "counted_coins"},
+        {total + 5, nil},
+        {total - 10, nil}
+      ]
+    )
+  end
+
+  defp build("money", _grade, 3) do
+    {cost, left} = pair_with_carry()
+
+    cents(
+      "You have #{cost + left}¢. You buy a snack for #{cost}¢. How much money is left?",
+      left,
+      [
+        {left + 10, "forgot_to_borrow"},
+        {cost + left + cost, "wrong_operation"},
+        {left - 1, "counting_slip"}
+      ]
+    )
+  end
+
+  # Other practice skills
+
+  defp build("skip_counting", grade, level) do
+    {step, start} =
+      case {grade, level} do
+        {"second", 1} -> {5, Enum.random(1..12) * 5}
+        {"second", 2} -> {100, Enum.random(1..5) * 100}
+        {"second", 3} -> {10, Enum.random(11..59)}
+        {_, 1} -> {10, Enum.random(1..6) * 10}
+        {_, 2} -> {5, Enum.random(1..10) * 5}
+        {_, 3} -> {2, Enum.random(1..6) * 2}
+      end
+
+    last = start + step * 3
+
+    numbers(
+      "What comes next? #{Enum.map_join(0..3, ", ", &(start + step * &1))}, __",
+      last + step,
+      [{last + 1, "counting_slip"}, {last + step * 2, nil}, {last - step, "wrong_direction"}],
+      "Count by #{step}s."
+    )
+  end
+
+  defp build("equal_groups", _grade, level) do
+    size =
+      case level do
+        1 -> Enum.random([2, 5, 10])
+        _ -> Enum.random(3..5)
+      end
+
+    groups = Enum.random(3..5)
+    thing = Enum.random(@things)
+
+    text =
+      if level == 3,
+        do:
+          "There are #{groups} rows with #{size} chairs in each row. How many chairs are there?",
+        else:
+          "There are #{groups} bags with #{size} #{thing} in each bag. How many #{thing} are there?"
+
+    numbers(
+      text,
+      groups * size,
+      [
+        {groups + size, "wrong_operation"},
+        {(groups - 1) * size, nil},
+        {(groups + 1) * size, nil}
+      ],
+      "Add #{size} again and again, #{groups} times."
+    )
+  end
+
+  defp build("even_odd", _grade, level) do
+    highest = Enum.at([4, 9, 49], level - 1)
+    word = Enum.random(["even", "odd"])
+    {answer_ones, wrong_ones} = if word == "even", do: {0, 1}, else: {1, 0}
+    [answer | wrong] = Enum.take_random(1..highest, 4)
+
+    choices(
+      "Which number is #{word}?",
+      to_string(answer * 2 + answer_ones),
+      Enum.map(wrong, &{to_string(&1 * 2 + wrong_ones), nil}),
+      "Even numbers can be split into pairs with none left over."
+    )
+  end
+
+  defp build("shapes", grade, level) do
+    bank = if grade == "kindergarten", do: level, else: level + 1
+    from_bank(@shapes[bank], "Picture the shape and count carefully.")
+  end
+
+  defp build("measurement", _grade, _level),
+    do: from_bank(@measurement, "Think about where you have seen each one.")
+
+  # Shared question shapes
+
+  defp count_after(n) do
+    numbers(
+      "What number comes just after #{n}?",
+      n + 1,
+      [{n - 1, "wrong_direction"}, {n + 2, "counting_slip"}],
+      "Say #{n}, then count one more."
+    )
+  end
+
+  defp small_sum(range) do
+    sum = Enum.random(range)
+    a = Enum.random(1..(sum - 1))
+    add(a, sum - a, near(sum), "Start at #{a} and count on #{sum - a}.")
+  end
+
+  defp small_difference(range) do
+    a = Enum.random(range)
+    b = Enum.random(1..(a - 1))
+    subtract(a, b, near(a - b), "Start at #{a} and count back #{b}.")
+  end
+
+  defp add(a, b, wrong, hint) do
+    numbers("What is #{a} + #{b}?", a + b, wrong ++ [{abs(a - b), "wrong_operation"}], hint)
+  end
+
+  defp subtract(a, b, wrong, hint) do
+    numbers("What is #{a} - #{b}?", a - b, wrong ++ [{a + b, "wrong_operation"}], hint)
+  end
+
+  defp missing_addend(a, sum, wrong) do
+    numbers(
+      "#{a} + __ = #{sum}",
+      sum - a,
+      wrong ++ [{a + sum, "wrong_operation"} | near(sum - a)],
+      "Count up from #{a} to #{sum}."
+    )
+  end
+
+  defp missing_subtrahend(a, left, wrong) do
+    numbers(
+      "#{a} - __ = #{left}",
+      a - left,
+      wrong ++ [{a + left, "wrong_operation"} | near(a - left)],
+      "Count up from #{left} to #{a}."
+    )
+  end
+
+  defp story(a, b) do
+    name = Enum.random(@names)
+    thing = Enum.random(@things)
+    total = a + b
+
+    case Enum.random([:add, :subtract]) do
+      :add ->
+        numbers(
+          "#{name} has #{a} #{thing} and gets #{b} more. How many #{thing} does #{name} have now?",
+          total,
+          [{abs(a - b), "wrong_operation"} | slips(a, b, total, "forgot_to_carry", -10)],
+          "\"Gets more\" means add."
+        )
+
+      :subtract ->
+        numbers(
+          "#{name} has #{total} #{thing} and gives away #{a}. How many #{thing} does #{name} have left?",
+          b,
+          [{total + a, "wrong_operation"} | slips(a, b, b, "forgot_to_borrow", 10)],
+          "\"Gives away\" means subtract."
+        )
+    end
+  end
+
+  # Regrouping mistakes only make sense for two-digit numbers that regroup.
+  defp slips(a, b, answer, mistake, change) do
+    if a > 9 and rem(a, 10) + rem(b, 10) > 9,
+      do: [{answer + change, mistake} | near(answer)],
+      else: near(answer)
+  end
+
+  defp extreme(numbers, word) do
+    sorted = Enum.sort(numbers)
+    {answer, opposite} = if word == "greatest", do: {-1, 0}, else: {0, -1}
+    answer = Enum.at(sorted, answer)
+    opposite = Enum.at(sorted, opposite)
+
+    wrong =
+      for n <- numbers, n != answer, do: {n, if(n == opposite, do: "wrong_direction")}
+
+    list = numbers |> Enum.shuffle() |> Enum.join(", ")
+
+    numbers(
+      "Which number is the #{word}: #{list}?",
+      answer,
+      wrong,
+      "Look at the biggest place first."
+    )
+  end
+
+  defp similar_two_digit do
+    [a, b] = 1..9 |> Enum.take_random(2) |> Enum.sort(:desc)
+
+    extreme(
+      [a * 10 + b, b * 10 + a, b * 10 + b, a * 10],
+      Enum.random(["greatest", "least"])
+    )
+  end
+
+  defp symbol(range) do
+    [a, b] = Enum.take_random(range, 2)
+    {answer, opposite} = if a > b, do: {">", "<"}, else: {"<", ">"}
+
+    choices(
+      "Which sign makes this true? #{a} __ #{b}",
+      answer,
+      [{opposite, "wrong_direction"}, {"=", nil}],
+      "The open side faces the bigger number."
+    )
+  end
+
+  defp half_past do
+    hour = Enum.random(1..12)
+
+    clock(hour, 30, [
+      {time(hour + 1, 30), "wrong_hour"},
+      {time(6, hour * 5), "mixed_up_hands"},
+      {time(hour, 0), nil},
+      {time(hour + 2, 30), nil}
+    ])
+  end
+
+  defp five_minutes(minutes) do
+    hour = Enum.random(1..12)
+    minute = Enum.random(minutes)
+
+    clock(hour, minute, [
+      {time(hour + 1, minute), "wrong_hour"},
+      {time(div(minute, 5), hour * 5), "mixed_up_hands"},
+      {time(hour, div(minute, 5)), "mixed_up_hands"},
+      {time(hour + 2, minute), nil}
+    ])
+  end
+
+  defp clock(hour, minute, wrong) do
+    "What time does the clock show?"
+    |> choices(
+      time(hour, minute),
+      wrong,
+      "The short hand shows the hour. The long hand shows the minutes."
+    )
+    |> Map.put(:clock, {hour, minute})
+  end
+
+  defp cents(text, answer, wrong) do
+    text
+    |> numbers(answer, wrong, "Penny 1¢, nickel 5¢, dime 10¢, quarter 25¢.")
+    |> relabel(&"#{&1}¢")
+  end
+
+  defp from_bank(bank, hint) do
+    {text, answer, wrong} = Enum.random(bank)
+    choices(text, answer, Enum.map(wrong, &{&1, nil}), hint)
+  end
+
+  # Building a question
+
+  defp numbers(text, answer, wrong, hint) do
+    fill = for n <- Enum.shuffle([-3, -2, -1, 1, 2, 3, 4]), do: {answer + n, nil}
+    wrong = Enum.reject(wrong ++ fill, fn {n, _} -> n < 0 end)
+
+    choices(
+      text,
+      to_string(answer),
+      Enum.map(wrong, fn {n, mistake} -> {to_string(n), mistake} end),
+      hint
+    )
+  end
+
+  defp choices(text, answer, wrong, hint) do
+    wrong =
+      wrong
+      |> Enum.reject(fn {option, _} -> option == answer end)
+      |> Enum.uniq_by(fn {option, _} -> option end)
+      |> Enum.take(3)
+
+    %{
+      question: text,
+      answer: answer,
+      options: Enum.shuffle([answer | Enum.map(wrong, &elem(&1, 0))]),
+      hint: hint,
+      mistakes: for({option, mistake} <- wrong, mistake, into: %{}, do: {option, mistake})
+    }
+  end
+
+  defp relabel(question, label) do
+    %{
+      question
+      | answer: label.(question.answer),
+        options: Enum.map(question.options, label),
+        mistakes: Map.new(question.mistakes, fn {option, m} -> {label.(option), m} end)
+    }
+  end
+
+  # Numbers
+
+  defp near(n), do: [{n + 1, "counting_slip"}, {n - 1, "counting_slip"}]
+
+  # Two one-digit numbers that add up to more than 10
+  defp pair_over_ten do
+    a = Enum.random(2..9)
+    {a, Enum.random((11 - a)..9)}
+  end
+
+  # Two-digit numbers that add up to less than 100
+  defp pair_with_carry do
+    {ones_a, ones_b} = pair_over_ten()
+    tens_a = Enum.random(1..7)
+    {tens_a * 10 + ones_a, Enum.random(1..(8 - tens_a)) * 10 + ones_b}
+  end
+
+  defp pair_without_carry do
+    ones_a = Enum.random(1..8)
+    tens_a = Enum.random(1..8)
+
+    {tens_a * 10 + ones_a, Enum.random(1..(9 - tens_a)) * 10 + Enum.random(1..(9 - ones_a))}
+  end
+
+  defp digits(a, b, c), do: a * 100 + b * 10 + c
+
+  defp time(hour, minute) do
+    hour = Integer.mod(hour - 1, 12) + 1
+    minute = minute |> rem(60) |> to_string() |> String.pad_leading(2, "0")
+    "#{hour}:#{minute}"
+  end
+
+  defp count(1, word), do: "1 #{word}"
+  defp count(n, word), do: "#{n} #{word}s"
+
+  defp coins(1, coin), do: "1 #{coin}"
+  defp coins(n, "penny"), do: "#{n} pennies"
+  defp coins(n, coin), do: "#{n} #{coin}s"
 end

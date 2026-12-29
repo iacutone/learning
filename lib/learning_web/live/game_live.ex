@@ -1,15 +1,15 @@
 defmodule LearningWeb.GameLive do
   use LearningWeb, :live_view
 
-  alias Learning.Games
+  import LearningWeb.PracticeComponents
+
+  alias Learning.Practice
+  alias Learning.Practice.Answer
   alias Learning.Questions.{Math, Reading}
 
   @answer_colors ["answer-red", "answer-blue", "answer-green", "answer-purple"]
 
   def mount(_params, _session, socket) do
-    current_user = socket.assigns[:current_user]
-    stats = if current_user, do: Games.get_user_stats(current_user.id), else: nil
-
     {:ok,
      assign(socket,
        grade: nil,
@@ -25,13 +25,13 @@ defmodule LearningWeb.GameLive do
        show_hint: false,
        streak: 0,
        best_streak: 0,
-       start_time: nil,
-       result_saved: false,
-       user_stats: stats
+       answers: [],
+       result_saved: false
      )}
   end
 
-  def handle_event("select_grade", %{"grade" => grade}, socket) do
+  def handle_event("select_grade", %{"grade" => grade}, socket)
+      when grade in ~w(kindergarten first second) do
     {:noreply, assign(socket, grade: grade)}
   end
 
@@ -41,12 +41,11 @@ defmodule LearningWeb.GameLive do
 
   def handle_event("start_game", _params, socket) do
     questions = get_questions(socket.assigns.grade, socket.assigns.subject)
-    shuffled = Enum.shuffle(questions) |> Enum.take(10)
 
     {:noreply,
      assign(socket,
        game_started: true,
-       questions: shuffled,
+       questions: questions,
        current_index: 0,
        score: 0,
        total_answered: 0,
@@ -56,14 +55,19 @@ defmodule LearningWeb.GameLive do
        show_hint: false,
        streak: 0,
        best_streak: 0,
-       start_time: System.monotonic_time(:second),
+       answers: [],
        result_saved: false
      )}
   end
 
 
+  # A second click on the same question
+  def handle_event("select_answer", _params, %{assigns: %{show_result: true}} = socket),
+    do: {:noreply, socket}
+
   def handle_event("select_answer", %{"answer" => answer}, socket) do
-    current_question = Enum.at(socket.assigns.questions, socket.assigns.current_index)
+    %{current_index: index, show_hint: hint_used} = socket.assigns
+    current_question = Enum.at(socket.assigns.questions, index)
     is_correct = answer == current_question.answer
     new_score = if is_correct, do: socket.assigns.score + 1, else: socket.assigns.score
     new_streak = if is_correct, do: socket.assigns.streak + 1, else: 0
@@ -71,6 +75,7 @@ defmodule LearningWeb.GameLive do
 
     {:noreply,
      assign(socket,
+       answers: socket.assigns.answers ++ [Answer.new(current_question, index + 1, answer, hint_used)],
        selected_answer: answer,
        show_result: true,
        score: new_score,
@@ -94,54 +99,31 @@ defmodule LearningWeb.GameLive do
   def handle_event("show_hint", _params, socket), do: {:noreply, assign(socket, show_hint: true)}
 
   def handle_event("restart_game", _params, socket) do
-    current_user = socket.assigns[:current_user]
-    stats = if current_user, do: Games.get_user_stats(current_user.id), else: nil
-    {:noreply, assign(socket, grade: nil, subject: nil, game_started: false, questions: [], current_index: 0, score: 0, total_answered: 0, selected_answer: nil, show_result: false, game_over: false, show_hint: false, streak: 0, best_streak: 0, start_time: nil, result_saved: false, user_stats: stats)}
+    {:noreply, assign(socket, grade: nil, subject: nil, game_started: false, questions: [], current_index: 0, score: 0, total_answered: 0, selected_answer: nil, show_result: false, game_over: false, show_hint: false, streak: 0, best_streak: 0, answers: [], result_saved: false)}
   end
 
   def handle_event("change_grade", _params, socket), do: {:noreply, assign(socket, grade: nil, subject: nil, game_started: false)}
   def handle_event("change_subject", _params, socket), do: {:noreply, assign(socket, subject: nil, game_started: false)}
 
-  defp get_questions(grade, "math"), do: get_math_questions(grade)
-  defp get_questions(grade, "reading"), do: get_reading_questions(grade)
-  defp get_questions(grade, _), do: get_math_questions(grade)
+  defp get_questions(grade, "reading"), do: grade |> reading() |> Enum.shuffle() |> Enum.take(10)
+  defp get_questions(grade, _), do: Math.practice_set(grade, 10)
 
-  defp get_math_questions("kindergarten"), do: Math.kindergarten()
-  defp get_math_questions("first"), do: Math.first_grade()
-  defp get_math_questions("second"), do: Math.second_grade()
-  defp get_math_questions(_), do: Math.kindergarten()
+  defp reading("first"), do: Reading.first_grade()
+  defp reading("second"), do: Reading.second_grade()
+  defp reading(_), do: Reading.kindergarten()
 
-  defp get_reading_questions("kindergarten"), do: Reading.kindergarten()
-  defp get_reading_questions("first"), do: Reading.first_grade()
-  defp get_reading_questions("second"), do: Reading.second_grade()
-  defp get_reading_questions(_), do: Reading.kindergarten()
-
-
-  defp save_game_result(socket) do
-    current_user = socket.assigns[:current_user]
-    if current_user && !socket.assigns.result_saved do
-      time_taken = System.monotonic_time(:second) - socket.assigns.start_time
-      attrs = %{user_id: current_user.id, score: socket.assigns.score, total_questions: socket.assigns.total_answered, best_streak: socket.assigns.best_streak, time_taken_seconds: time_taken}
-      case Games.create_game_result(attrs) do
-        {:ok, _} -> assign(socket, result_saved: true, user_stats: Games.get_user_stats(current_user.id))
-        {:error, _} -> socket
-      end
-    else
-      socket
-    end
+  defp save_game_result(%{assigns: %{current_user: %{} = user, result_saved: false}} = socket) do
+    %{subject: subject, grade: grade, answers: answers} = socket.assigns
+    Practice.save_game(user, subject, grade, answers)
+    assign(socket, result_saved: true)
   end
 
+  defp save_game_result(socket), do: socket
+
   defp current_question(assigns), do: Enum.at(assigns.questions, assigns.current_index)
-  defp subject_label("math"), do: "🔢 Math"
-  defp subject_label("reading"), do: "📖 Reading"
-  defp subject_label(_), do: ""
   defp subject_badge_class("math"), do: "badge badge-orange"
   defp subject_badge_class("reading"), do: "badge badge-blue"
   defp subject_badge_class(_), do: "badge"
-  defp grade_label("kindergarten"), do: "Kindergarten"
-  defp grade_label("first"), do: "1st Grade"
-  defp grade_label("second"), do: "2nd Grade"
-  defp grade_label(_), do: ""
 
   defp get_encouragement(score, total) do
     pct = if total > 0, do: score / total * 100, else: 0
@@ -214,7 +196,7 @@ defmodule LearningWeb.GameLive do
             <div class="score-box"><div class="score-number"><%= @score %> / <%= @total_answered %></div><div class="score-label">Stars Earned! ⭐</div></div>
             <%= if @best_streak > 0 do %><p style="font-size: 1.2rem; font-weight: 700; color: #FF9F43; margin-bottom: 20px;">🔥 Best streak: <%= @best_streak %> in a row!</p><% end %>
             <%= if @current_user && @result_saved do %>
-              <div class="info-box info-green"><strong>✓ Score saved!</strong><%= if @user_stats do %><div class="stats-grid"><div class="stat-box"><div class="stat-number stat-number-blue"><%= @user_stats.games_played %></div><div class="stat-label">Games</div></div><div class="stat-box"><div class="stat-number stat-number-green"><%= @user_stats.best_score %></div><div class="stat-label">Best Score</div></div></div><% end %></div>
+              <div class="info-box info-green"><strong>✓ Score saved!</strong> <a href="/profile">See progress</a></div>
             <% else %><%= if !@current_user do %><div class="info-box info-blue"><strong><a href="/users/register" style="color: #FF6B6B;">Join the fun</a> to save scores! 🏆</strong></div><% end %><% end %>
             <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;"><button phx-click="restart_game" class="btn btn-green">PLAY AGAIN! 🎮</button><button phx-click="change_subject" class="btn btn-orange" style="font-size: 1.2rem; padding: 14px 28px;">Change Subject</button></div>
           </div>
@@ -226,6 +208,7 @@ defmodule LearningWeb.GameLive do
             <% question = current_question(assigns) %>
             <span class={subject_badge_class(@subject)}><%= subject_label(@subject) %></span>
             <%= if Map.has_key?(question, :passage) do %><div class="passage-box"><%= question.passage %></div><% end %>
+            <.clock :if={question[:clock]} hour={elem(question.clock, 0)} minute={elem(question.clock, 1)} />
             <div class="question-text"><%= question.question %></div>
             <div><%= for {option, idx} <- Enum.with_index(question.options) do %><button phx-click="select_answer" phx-value-answer={option} disabled={@show_result} class={"answer-btn #{answer_class(option, question, @selected_answer, @show_result, idx)}"}><span><%= option %></span><%= if @show_result && option == question.answer do %><span style="font-size: 1.5rem;">✓</span><% end %><%= if @show_result && option == @selected_answer && option != question.answer do %><span style="font-size: 1.5rem;">✗</span><% end %></button><% end %></div>
             <%= if !@show_result && !@show_hint do %><button phx-click="show_hint" class="hint-btn">💡 Milo's Hint</button><% end %>

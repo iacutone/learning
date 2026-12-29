@@ -2,6 +2,7 @@ defmodule LearningWeb.UserSessionController do
   use LearningWeb, :controller
 
   alias Learning.Accounts
+  alias Learning.Practice
   alias LearningWeb.UserAuth
 
   def create(conn, %{"_action" => "registered"} = params) do
@@ -22,6 +23,9 @@ defmodule LearningWeb.UserSessionController do
     %{"email" => email, "password" => password} = user_params
 
     if user = Accounts.get_user_by_email_and_password(email, password) do
+      # Set when a parent chose to save results before signing in.
+      if id = get_session(conn, :claim_session_id), do: Practice.claim_session(id, user)
+
       conn
       |> put_flash(:info, info)
       |> UserAuth.log_in_user(user, user_params)

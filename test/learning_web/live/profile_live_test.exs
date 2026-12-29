@@ -2,71 +2,70 @@ defmodule LearningWeb.ProfileLiveTest do
   use LearningWeb.ConnCase
 
   import Phoenix.LiveViewTest
-  import Learning.AccountsFixtures
 
-  describe "Profile page" do
-    test "redirects if not logged in", %{conn: conn} do
-      result = get(conn, ~p"/profile")
-      assert redirected_to(result) == ~p"/users/log_in"
-    end
+  alias Learning.Practice
+  alias Learning.Practice.{Answer, Session}
+  alias Learning.Repo
 
-    test "renders profile page for logged in user", %{conn: conn} do
-      user = user_fixture()
-      conn = log_in_user(conn, user)
+  test "redirects if not logged in", %{conn: conn} do
+    assert redirected_to(get(conn, ~p"/profile")) == ~p"/users/log_in"
+  end
 
+  describe "signed in" do
+    setup :register_and_log_in_user
+
+    test "shows an empty state", %{conn: conn} do
       {:ok, _view, html} = live(conn, ~p"/profile")
-
-      assert html =~ "My Progress"
-      assert html =~ "My Stats"
-      assert html =~ "Games Played"
-    end
-
-    test "shows empty state when no games played", %{conn: conn} do
-      user = user_fixture()
-      conn = log_in_user(conn, user)
-
-      {:ok, _view, html} = live(conn, ~p"/profile")
-
+      assert html =~ "No math checks yet"
       assert html =~ "No games played yet"
-      assert html =~ "Play Now"
     end
 
-    test "shows game history when games have been played", %{conn: conn} do
-      user = user_fixture()
-      conn = log_in_user(conn, user)
+    test "compares the latest check from each season", %{conn: conn, user: user} do
+      winter = check(user, ~U[2026-12-29 12:00:00Z], nil)
+      check(user, ~U[2027-05-01 12:00:00Z], nil)
+      spring = check(user, ~U[2027-05-08 12:00:00Z], :right)
 
-      # Create a game result
-      Learning.Games.create_game_result(%{
-        user_id: user.id,
-        score: 8,
-        total_questions: 10,
-        best_streak: 5,
-        time_taken_seconds: 120
-      })
+      {:ok, view, html} = live(conn, ~p"/profile")
+
+      assert html =~ ~r/Winter 2026-27.*Spring 2026-27/s
+      assert has_element?(view, ~s|a[href="/check/#{winter.id}/results"]|)
+      assert has_element?(view, ~s|a[href="/check/#{spring.id}/results"]|)
+      assert view |> render() |> then(&Regex.scan(~r/scope="col"/, &1)) |> length() == 3
+      assert html =~ "Shaky"
+      assert html =~ "Solid"
+    end
+
+    test "shows practice games", %{conn: conn, user: user} do
+      answers = for n <- 1..10, do: answer(n, n <= 8)
+      Practice.save_game(user, "math", "first", answers)
 
       {:ok, _view, html} = live(conn, ~p"/profile")
-
       assert html =~ "8/10"
-      assert html =~ "80%"
-      assert html =~ "🔥 5"
+      assert html =~ "Games played: 1"
     end
+  end
 
-    test "displays correct stats", %{conn: conn} do
-      user = user_fixture()
-      conn = log_in_user(conn, user)
+  defp check(user, completed_at, picks) do
+    session = Practice.start_check("first", user)
 
-      # Create multiple game results
-      Learning.Games.create_game_result(%{user_id: user.id, score: 7, total_questions: 10, best_streak: 3, time_taken_seconds: 100})
-      Learning.Games.create_game_result(%{user_id: user.id, score: 9, total_questions: 10, best_streak: 6, time_taken_seconds: 90})
+    Enum.reduce(1..20, session, fn n, session ->
+      pick = if picks == :right, do: Practice.next_question(session).answer
+      Practice.answer_check(session, n, pick)
+    end)
 
-      {:ok, _view, html} = live(conn, ~p"/profile")
+    Session
+    |> Repo.get!(session.id)
+    |> Ecto.Changeset.change(completed_at: completed_at)
+    |> Repo.update!()
+  end
 
-      # Should show 2 games played
-      assert html =~ "2"
-      # Best score should be 9
-      assert html =~ "9"
-      # Best streak should be 6
-      assert html =~ "6"
-    end
+  defp answer(position, correct) do
+    %Answer{
+      position: position,
+      skill: "addition",
+      question: "1 + 1",
+      answer: "2",
+      correct: correct
+    }
   end
 end
