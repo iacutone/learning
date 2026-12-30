@@ -92,6 +92,46 @@ defmodule Learning.Questions.FirstGradeReading do
     ]
   }
 
+  # {word to listen for, words that look or sound a little like it}
+  @heard_words %{
+    1 => [
+      {"cup", ~w(cap pup)},
+      {"hat", ~w(hot hit)},
+      {"sit", ~w(sat sun)},
+      {"red", ~w(rod bed)},
+      {"map", ~w(mop tap)},
+      {"fun", ~w(fan run)},
+      {"log", ~w(leg dog)},
+      {"pet", ~w(pot wet)},
+      {"win", ~w(fin wig)},
+      {"jam", ~w(ham jog)}
+    ],
+    2 => [
+      {"then", ~w(thin when)},
+      {"shop", ~w(chop ship)},
+      {"bath", ~w(bat path)},
+      {"chin", ~w(shin chip)},
+      {"wish", ~w(fish wash)},
+      {"clap", ~w(flap clip)},
+      {"stick", ~w(stack sick)},
+      {"grab", ~w(crab grub)},
+      {"rush", ~w(rash much)},
+      {"black", ~w(block back)}
+    ],
+    3 => [
+      {"made", ~w(mad make)},
+      {"hope", ~w(hop home)},
+      {"bite", ~w(bit bike)},
+      {"shark", ~w(sharp shirt)},
+      {"could", ~w(cold cloud)},
+      {"they", ~w(them then)},
+      {"train", ~w(trap tree)},
+      {"light", ~w(late list)},
+      {"goat", ~w(got gate)},
+      {"were", ~w(where went)}
+    ]
+  }
+
   @compounds ~w(cupcake sunshine rainbow football snowman bedroom backpack pancake)
   @not_compounds ~w(banana pencil tiger happy garden yellow monkey water kitten rabbit)
 
@@ -484,6 +524,37 @@ defmodule Learning.Questions.FirstGradeReading do
     ]
   }
 
+  @baker %{
+    title: "Warm Bread",
+    lines: [
+      "The shop opens at six.",
+      "It smells so good!",
+      "People line up at the door.",
+      "\"Good morning, baker,\" they say to me.",
+      "They all want warm bread."
+    ]
+  }
+  @swim %{
+    title: "Swim Class",
+    lines: [
+      "The pool is cold.",
+      "We kick and kick.",
+      "\"Good job, Rosa!\" my teacher says to me.",
+      "Then we float on our backs.",
+      "Swimming is fun!"
+    ]
+  }
+  @new_home %{
+    title: "My New Home",
+    lines: [
+      "The house is big and warm.",
+      "It has a soft bed.",
+      "I wag my tail when Tim comes home.",
+      "Tim gives me a bone.",
+      "What a good day!"
+    ]
+  }
+
   @snail %{
     title: "Snail",
     lines: ["Little snail,", "Slow and small,", "Climbs up, up, up", "The garden wall."]
@@ -575,7 +646,16 @@ defmodule Learning.Questions.FirstGradeReading do
        ["It is dark", "She is lost", "A cat is near"], [1], nil},
       {@rain_song, "Which words in the poem sound like falling rain?", "Drip, drop",
        ["Like a fish", "Time to run", "Out comes the sun"], [0],
-       "Say \"drip, drop\" out loud. It sounds like rain."}
+       "Say \"drip, drop\" out loud. It sounds like rain."},
+      {@nap, "Which sentence tells why Pip didn't nap on the chair?", "The chair is too hard.",
+       ["The box is too small.", "Pip naps on Mom's lap."], [3],
+       "It tells what was wrong with the chair."},
+      {@mitten, "Which sentence shows that Ava is happy?", "Ava laughed and gave Bo a hug.",
+       ["She looked under her bed.", "She looked in her bag."], [4],
+       "People laugh and hug when they're happy."},
+      {@boat, "Which sentence tells the problem in the story?", "The boat got wet and sank.",
+       ["He put it in the pond.", "Omar got a piece of wood."], [2],
+       "A boat should float, so sinking is the problem."}
     ],
     3 => [
       {@tooth, "Who is telling the story?", "The child who lost a tooth",
@@ -624,7 +704,31 @@ defmodule Learning.Questions.FirstGradeReading do
       {@snail, "Which word rhymes with \"small\" in the poem?", "wall", ["snail", "slow", "up"],
        [1, 3], "\"Small\" and \"wall\" end with the same sounds."},
       {@rain_song, "Which word rhymes with \"sun\" in the poem?", "run",
-       ["fish", "drop", "splash"], [6, 7], "\"Sun\" and \"run\" end with the same sounds."}
+       ["fish", "drop", "splash"], [6, 7], "\"Sun\" and \"run\" end with the same sounds."},
+      {@race, "Which sentence shows why Turtle won?", "Turtle was slow, but he did not stop.",
+       ["Rabbit and Turtle had a race.", "Turtle won the race!"], [2],
+       "Turtle kept going, so he won."},
+      {@new_school, "Which sentence shows that Zoe feels better?",
+       "Zoe smiled and let go of Mom's hand.",
+       ["A girl named Kim sat next to her.", "It was Zoe's first day at a new school."], [4],
+       "She smiled, and she didn't need to hold on anymore."},
+      {@baker, "Which sentence shows who is telling the story?",
+       "\"Good morning, baker,\" they say to me.",
+       ["The shop opens at six.", "It smells so good!"], [3],
+       "People call the person telling the story \"baker\"."},
+      {@swim, "Which sentence shows who is telling the story?",
+       "\"Good job, Rosa!\" my teacher says to me.", ["The pool is cold.", "Swimming is fun!"],
+       [2], "The teacher calls the person telling the story \"Rosa\"."},
+      {@new_home, "Which sentence shows who is telling the story?",
+       "I wag my tail when Tim comes home.", ["The house is big and warm.", "What a good day!"],
+       [2], "Dogs wag their tails, so a dog is telling the story."},
+      {@baker, "Who is telling the story?", "A baker", ["A teacher", "A child", "A bus driver"],
+       [3], "People say \"Good morning, baker\" to the person telling the story."},
+      {@swim, "Who is telling the story?", "Rosa",
+       ["The teacher", "Rosa's mom", "Rosa's brother"], [2],
+       "The teacher says \"Good job, Rosa!\" to the person telling the story."},
+      {@new_home, "Who is telling the story?", "A dog", ["Tim", "Tim's mom", "A bird"], [2, 3],
+       "The one telling the story wags a tail and gets a bone."}
     ]
   }
 
@@ -982,14 +1086,15 @@ defmodule Learning.Questions.FirstGradeReading do
   end
 
   def bank("phonics", level) do
-    for {emoji, word, wrong} <- @picture_words[level] do
-      "Which word goes with the picture?"
-      |> question(word, wrong, "Say what the picture shows. Then sound out each word.")
-      |> Map.put(:picture, {:emoji, emoji})
-      |> explain(
-        "This picture shows a word that's spelled #{spell(word)}. That says \"#{word}\"."
-      )
-    end
+    heard =
+      for {word, wrong} <- @heard_words[level] do
+        "Tap 🔊. Which word do you hear?"
+        |> question(word, wrong, "Listen to the word again. Then sound out each one.")
+        |> Map.put(:say_word, word)
+        |> explain("\"#{word}\" is spelled #{spell(word)}.")
+      end
+
+    heard ++ picture_words(level)
   end
 
   def bank("word_parts", 1) do
@@ -1047,6 +1152,17 @@ defmodule Learning.Questions.FirstGradeReading do
           do: compare(texts, a, b, first, both, second)
   end
 
+  defp picture_words(level) do
+    for {emoji, word, wrong} <- @picture_words[level] do
+      "Which word goes with the picture?"
+      |> question(word, wrong, "Say what the picture shows. Then sound out each word.")
+      |> Map.put(:picture, {:emoji, emoji})
+      |> explain(
+        "This picture shows a word that's spelled #{spell(word)}. That says \"#{word}\"."
+      )
+    end
+  end
+
   defp rhyme(word, answer, wrong) do
     "Which word rhymes with \"#{word}\"?"
     |> spoken(answer, wrong, "Rhyming words end with the same sounds.")
@@ -1063,14 +1179,14 @@ defmodule Learning.Questions.FirstGradeReading do
       shown = Enum.map(lines, &Enum.at(text.lines, &1))
 
       question
-      |> with_pictures(answer, wrong, hint)
+      |> with_answers(answer, wrong, hint, text.lines)
       |> Map.put(:passages, [text])
       |> Map.put(:evidence, lines)
       |> explain(explanation || "The text says, “#{Enum.join(shown, " ")}”")
     end
   end
 
-  defp with_pictures(text, {answer, _} = right, wrong, hint) do
+  defp with_answers(text, {answer, _} = right, wrong, hint, _lines) do
     all = [right | wrong]
 
     text
@@ -1078,7 +1194,12 @@ defmodule Learning.Questions.FirstGradeReading do
     |> Map.put(:option_pictures, Map.new(all, fn {name, emoji} -> {name, {:emoji, emoji}} end))
   end
 
-  defp with_pictures(text, answer, wrong, hint), do: spoken(text, answer, wrong, hint)
+  # Answers that are sentences from the text aren't read aloud, like the text.
+  defp with_answers(text, answer, wrong, hint, lines) do
+    if answer in lines,
+      do: question(text, answer, wrong, hint),
+      else: spoken(text, answer, wrong, hint)
+  end
 
   defp compare(texts, a, b, first, both, second) do
     bins = ["Only #{String.downcase(a.title)}", "Both", "Only #{String.downcase(b.title)}"]

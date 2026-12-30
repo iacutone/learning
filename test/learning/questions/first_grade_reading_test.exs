@@ -27,7 +27,7 @@ defmodule Learning.Questions.FirstGradeReadingTest do
     for {{skill, level}, questions} <- Enum.group_by(all(), fn {s, l, _} -> {s, l} end) do
       keys = Enum.map(questions, fn {_, _, q} -> {q.question, q.answer} end)
       assert keys == Enum.uniq(keys), "#{skill} #{level} repeats a question"
-      enough = if skill in ~w(vocabulary sentences stories facts), do: 15, else: 7
+      enough = if skill in ~w(phonics vocabulary sentences stories facts), do: 15, else: 7
       assert length(keys) >= enough, "#{skill} #{level} has #{length(keys)}"
     end
   end
@@ -77,6 +77,29 @@ defmodule Learning.Questions.FirstGradeReadingTest do
     end
   end
 
+  test "sentences picked from a text are in it, and the right one is marked" do
+    picked =
+      for {"stories", _, %{passages: [text], evidence: lines} = q} <- all(),
+          q.answer in text.lines do
+        assert Enum.all?(q.options, &(&1 in text.lines)), inspect(q)
+        assert Enum.map(lines, &Enum.at(text.lines, &1)) == [q.answer]
+      end
+
+    assert length(picked) == 8
+  end
+
+  test "a word to listen for is said, but not written in the question" do
+    heard = for {"phonics", _, %{say_word: word} = q} <- all(), do: {word, q}
+    assert length(heard) == 30
+
+    for {word, q} <- heard do
+      assert word == q.answer
+      refute q.question =~ word
+      assert [spoken] = Speech.question(q)
+      assert spoken =~ word
+    end
+  end
+
   test "words that finish a sentence leave no blank" do
     for {"sentences", _, q} <- all() do
       assert [%{lines: [sentence]}] = q.passages
@@ -110,7 +133,7 @@ defmodule Learning.Questions.FirstGradeReadingTest do
       spoken = Speech.question(Map.put(q, :type, skill))
       if skill in ~w(phonics sentences), do: assert(length(spoken) == 1, inspect(spoken))
 
-      for text <- q[:passages] || [], line <- text.lines, line not in ["" | q.options] do
+      for text <- q[:passages] || [], line <- text.lines, line != "" do
         refute Enum.any?(spoken, &(&1 =~ line)), line
       end
     end

@@ -224,6 +224,8 @@ body {
   cursor: pointer;
 }
 .no-speech .read-aloud { display: none; }
+.no-speech-only { display: none; }
+.no-speech .no-speech-only { display: block; }
 .answer-btn.being-read { outline: 5px solid #333; outline-offset: 2px; }
 
 /* Passage box */
