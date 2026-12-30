@@ -770,6 +770,25 @@ button, .btn { touch-action: manipulation; font-family: inherit; }
   .answers .answer-btn { padding: 15px 24px; }
 }
 
+/* Tablets held sideways: texts go on the left, with the question and answers on
+   the right, so children can see the text while they answer */
+@media (min-width: 900px) and (max-height: 820px) {
+  .main-container:has(.passages) { max-width: 1060px; }
+  .card:has(> .passages) { display: grid; grid-template-columns: 5fr 6fr; grid-template-rows: repeat(11, auto) 1fr; column-gap: 28px; }
+  .card > .passages { grid-column: 1; grid-row: 1 / 13; flex-direction: column; align-self: start; margin: 0; }
+  .card:has(> .passages) > :not(.passages) { grid-column: 2; min-width: 0; }
+  .passages .passage { flex: none; padding: 14px 20px; font-size: 1.4rem; line-height: 1.5; }
+  .passages .passage-half { font-size: 1.25rem; }
+  .passages .passage:has(.labeled) { display: block; }
+  .passages .labeled { justify-content: center; margin-top: 12px; }
+  .passages + .question-row .question-text, .passages ~ .question-row .question-text { font-size: 1.5rem; }
+  .passages ~ .answers, .passages ~ div > .answers { grid-template-columns: 1fr; gap: 10px; }
+  .passages ~ .answers-pictures, .passages ~ div > .answers-pictures { grid-template-columns: 1fr 1fr; }
+  .passages ~ .answers .answer-btn, .passages ~ div > .answers .answer-btn { padding: 9px 18px; font-size: 1.3rem; }
+  .passages ~ .result-box .result-text { font-size: 1.5rem; }
+  .passages ~ .result-box .explain-text { font-size: 1.25rem; }
+}
+
 @media print {
   .nav-bar, .no-print { display: none; }
   body { background: white; }
