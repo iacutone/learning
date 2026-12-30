@@ -138,7 +138,7 @@ defmodule LearningWeb.PracticeLive do
             <.question_text text={@question.question} />
           </div>
 
-          <.word_to_say :if={@question[:say_word] && !@answer} word={@question.say_word} />
+          <.listen_note :if={!@answer} question={@question} />
 
           <div :if={!@answer}>
             <.answers question={@question} picks={@picks}>

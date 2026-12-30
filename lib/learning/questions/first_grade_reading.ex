@@ -6,11 +6,14 @@ defmodule Learning.Questions.FirstGradeReading do
   fall and winter. The questions follow Florida's first grade standards.
 
   Star's formats are copied, but its questions aren't. Words that a child should
-  be able to read alone, such as a story, are never read aloud.
+  be able to read alone, such as a story, aren't read aloud. Listening questions
+  are the exception, because Star Early Literacy reads its stories aloud.
   """
 
-  @main_skills ~w(sounds phonics vocabulary sentences stories facts)
-  @other_skills ~w(word_parts)
+  @skills ~w(sounds phonics vocabulary sentences stories listening facts word_parts)
+
+  # These get four questions in a check. The rest get three.
+  @asked_most ~w(phonics stories listening)
 
   # {word, a word that rhymes, words that don't}
   @rhymes [
@@ -1021,12 +1024,162 @@ defmodule Learning.Questions.FirstGradeReading do
      ], ["run on tracks"], ["carry people", "are fast"], ["fly in the sky"]}
   ]
 
-  def skills("first"), do: @main_skills ++ @other_skills
+  # Texts that are read aloud, so they can be a little harder to read
+  @picnic %{
+    title: "The Picnic",
+    lines: [
+      "Nora packed a picnic for Grandpa.",
+      "She packed cheese, grapes, and bread.",
+      "At the park, dark clouds filled the sky.",
+      "Soon rain was pouring down!",
+      "They ran back to the car with the basket.",
+      "\"Let's have a car picnic!\" said Grandpa."
+    ]
+  }
+  @night_noise %{
+    title: "The Noise",
+    lines: [
+      "Sam heard a noise in the night.",
+      "Scratch, scratch, scratch!",
+      "He pulled the blanket over his head.",
+      "Then he got his flashlight and looked.",
+      "A tree branch was rubbing the window.",
+      "\"It's just you!\" he said with a laugh."
+    ]
+  }
+  @carrots %{
+    title: "Carrots for Soup",
+    lines: [
+      "Ella and Dad planted carrots in spring.",
+      "Ella watered them every day.",
+      "In summer, she pulled up a tiny one.",
+      "\"They need more time,\" said Dad.",
+      "In fall, the carrots were long and fat.",
+      "Ella and Dad made a big pot of soup."
+    ]
+  }
+  @sore_paw %{
+    title: "The Sore Paw",
+    lines: [
+      "I put on my white coat.",
+      "A boy brings in a cat with a sore paw.",
+      "I look at the paw very gently.",
+      "\"There's a thorn in it,\" I say.",
+      "I take it out, and the cat purrs.",
+      "\"Thank you, Doctor Lee!\" says the boy."
+    ]
+  }
+  @skating %{
+    title: "Kai Learns to Skate",
+    lines: [
+      "Kai stepped onto the ice and fell down.",
+      "\"I can't do it!\" he cried.",
+      "His sister held out her hand.",
+      "They went slowly, step by step.",
+      "Kai fell two more times, but he got up.",
+      "At last, he skated all by himself!"
+    ]
+  }
+  @surprise %{
+    title: "A Funny Day",
+    lines: [
+      "Everyone was very quiet today.",
+      "Mom hid a box behind her back.",
+      "Dad smelled like cake.",
+      "\"What's going on?\" asked Maya.",
+      "The lights went out. Then they came on.",
+      "\"Happy birthday, Maya!\" they all yelled."
+    ]
+  }
+  @bats %{
+    title: "Bats",
+    lines: [
+      "Bats sleep in the day and fly at night.",
+      "They hang upside down when they sleep.",
+      "Many bats eat bugs. Others eat fruit.",
+      "Bats are the only mammals that can fly.",
+      "A baby bat is called a pup."
+    ]
+  }
+  @bread %{
+    title: "How to Make Bread",
+    lines: [
+      "First, the baker mixes flour and water.",
+      "Next, she adds yeast to make it puffy.",
+      "Then, the dough rests and grows bigger.",
+      "After that, it goes into a hot oven.",
+      "Soon, the shop smells like fresh bread."
+    ]
+  }
+
+  # The same shape as @stories
+  @listening %{
+    1 => [
+      {@picnic, "Who goes on the picnic with Nora?", "Grandpa",
+       ["Dad", "A friend", "Her teacher"], [0], nil},
+      {@night_noise, "What does Sam use to look around?", "A flashlight",
+       ["A candle", "A phone", "A lamp"], [3], nil},
+      {@carrots, "What did Ella and Dad plant?", {"Carrots", "🥕"},
+       [{"Corn", "🌽"}, {"Apples", "🍎"}, {"Tomatoes", "🍅"}], [0], nil},
+      {@sore_paw, "Which animal is hurt?", {"A cat", "🐱"},
+       [{"A dog", "🐶"}, {"A bird", "🐦"}, {"A rabbit", "🐰"}], [1], nil},
+      {@skating, "Who helps Kai?", "His sister", ["His mom", "His coach", "His friend"], [2],
+       nil},
+      {@surprise, "What did Dad smell like?", "Cake", ["Soap", "Flowers", "Fish"], [2], nil},
+      {@bats, "What is a baby bat called?", "A pup", ["A cub", "A kitten", "A chick"], [4], nil},
+      {@bread, "Where does the baker cook the dough?", "In an oven",
+       ["In a sink", "On a rock", "In the sun"], [3], nil}
+    ],
+    2 => [
+      {@picnic, "Why do they run to the car?", "It starts to rain",
+       ["They are late", "They see a bear", "They forgot the lunch"], [3, 4], nil},
+      {@night_noise, "What made the noise?", "A tree branch", ["A cat", "A mouse", "His brother"],
+       [4], nil},
+      {@carrots, "When were the carrots ready?", "In the fall",
+       ["In the spring", "In the summer", "In the winter"], [4], nil},
+      {@sore_paw, "What was wrong with the cat's paw?", "It had a thorn in it",
+       ["It was cold", "It was dirty", "It was too big"], [3], nil},
+      {@skating, "What happens at the end of the story?", "Kai skates by himself",
+       ["Kai goes home mad", "Kai's sister falls", "The ice melts"], [5], nil},
+      {@surprise, "What was the surprise?", "A birthday party",
+       ["A new puppy", "A trip", "A baby brother"], [5], nil},
+      {@bats, "When do bats fly?", "At night",
+       ["At lunchtime", "Only in the rain", "Only in winter"], [0], nil},
+      {@bread, "What does the baker do first?", "Mixes flour and water",
+       ["Adds yeast", "Heats the oven", "Sells the bread"], [0], nil}
+    ],
+    3 => [
+      {@picnic, "How does Grandpa fix the problem?", "They eat in the car",
+       ["They buy umbrellas", "They go to bed", "They wait for the sun"], [5],
+       "A car picnic keeps them dry, so they can still eat together."},
+      {@night_noise, "How does Sam feel in the story?", "First scared, then better",
+       ["First happy, then sad", "First mad, then sleepy", "Scared the whole time"], [2, 5],
+       "He hid under the blanket at first. At the end, he laughed."},
+      {@carrots, "What does Ella learn?", "Some things need time",
+       ["Soup is hard to make", "Carrots grow on trees", "Water is bad for plants"], [3, 4],
+       "The carrots were tiny in summer, but they grew when she waited."},
+      {@sore_paw, "Who is telling the story?", "An animal doctor",
+       ["The boy", "The cat", "A teacher"], [4, 5],
+       "The one telling the story helps the cat, and the boy says \"Doctor Lee\"."},
+      {@skating, "What lesson does this story teach?", "Keep trying",
+       ["Stay off the ice", "Always go fast", "Never ask for help"], [4, 5],
+       "Kai fell again and again, but he got up, and then he could skate."},
+      {@surprise, "What is most likely in Mom's box?", "A present",
+       ["A sandwich", "A broken cup", "Her shoes"], [1, 5],
+       "It's Maya's birthday, and Mom hid the box, so it's most likely a present."},
+      {@bats, "What can bats do that other mammals can't?", "Fly",
+       ["Sleep", "Eat fruit", "Have babies"], [3], nil},
+      {@bread, "What does yeast do to the bread?", "Makes it puffy",
+       ["Makes it cold", "Makes it flat", "Makes it green"], [1], nil}
+    ]
+  }
+
+  def skills("first"), do: @skills
 
   @doc "The skill for each of 27 questions, as many as on Star Early Literacy."
   def check_plan("first") do
     round = skills("first")
-    round ++ round ++ round ++ @main_skills
+    round ++ round ++ round ++ @asked_most
   end
 
   @doc """
@@ -1131,6 +1284,12 @@ defmodule Learning.Questions.FirstGradeReading do
   end
 
   def bank("stories", level), do: about_texts(@stories[level], "Read the story again.")
+
+  def bank("listening", level) do
+    @listening[level]
+    |> about_texts("Listen again. Each part of the text can help.")
+    |> Enum.map(&Map.put(&1, :read_passages, true))
+  end
 
   def bank("facts", 1) do
     lists =

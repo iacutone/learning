@@ -128,8 +128,17 @@ defmodule Learning.Questions.FirstGradeReadingTest do
     assert length(sorted) == 5
   end
 
+  test "listening questions read the story, then the question, then the answers" do
+    for {"listening", _, q} <- all() do
+      [text] = q.passages
+      [first | answers] = Speech.question(q)
+      assert first == [text.title | text.lines] ++ [q.question]
+      assert answers == if(q[:option_pictures], do: [], else: q.options)
+    end
+  end
+
   test "reading aloud doesn't read what the child should read" do
-    for {skill, _, q} <- all() do
+    for {skill, _, q} <- all(), skill != "listening" do
       spoken = Speech.question(Map.put(q, :type, skill))
       if skill in ~w(phonics sentences), do: assert(length(spoken) == 1, inspect(spoken))
 

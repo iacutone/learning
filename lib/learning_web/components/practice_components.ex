@@ -62,13 +62,20 @@ defmodule LearningWeb.PracticeComponents do
     """
   end
 
-  attr :word, :string, required: true
+  attr :question, :map, required: true
 
-  @doc "Shown only when the device can't talk, for a question that needs a voice."
-  def word_to_say(assigns) do
+  @doc """
+  Says what to do in a question that needs a voice: hear a word or a story.
+  If the device can't talk, it asks a grown-up to.
+  """
+  def listen_note(assigns) do
     ~H"""
-    <p class="note no-speech-only">
-      Grown-ups: this device can't read aloud. Say the word "{@word}" for your child.
+    <p :if={@question[:read_passages]} class="note speech-only">Tap 🔊 and listen.</p>
+    <p :if={@question[:read_passages]} class="note no-speech-only">
+      Grown-ups: this device can't read aloud. Read the words in the box to your child.
+    </p>
+    <p :if={@question[:say_word]} class="note no-speech-only">
+      Grown-ups: this device can't read aloud. Say the word "{@question.say_word}" for your child.
     </p>
     """
   end

@@ -18,6 +18,13 @@ defmodule Learning.Speech do
   def question(%{say_word: word}),
     do: ["Listen to this word: #{word}. Which word do you hear? #{word}."]
 
+  # A list inside the list is said before the answers, one part at a time.
+  def question(%{read_passages: true, passages: passages} = question) do
+    lines = for text <- passages, line <- [text.title | text.lines], line != "", do: say(line)
+    [text | answers] = question |> Map.drop([:read_passages, :passages]) |> question()
+    [lines ++ [text] | answers]
+  end
+
   def question(question) do
     text = chart_rows(question[:picture]) <> say(question.question)
     text = if read_first?(question), do: "First, read the words in the box. #{text}", else: text
@@ -27,7 +34,7 @@ defmodule Learning.Speech do
       else: [text]
   end
 
-  # Stories and sentences aren't read aloud, because reading them is the test.
+  # Most stories and sentences aren't read aloud, because reading them is the test.
   defp read_first?(%{passages: passages}), do: Enum.any?(passages, &(&1.lines != []))
   defp read_first?(_question), do: false
 
