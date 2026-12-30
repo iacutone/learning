@@ -7,12 +7,12 @@ defmodule LearningWeb.PracticeLive do
   """
   use LearningWeb, :live_view
 
+  import LearningWeb.AnswerComponents
   import LearningWeb.PictureComponents
   import LearningWeb.PracticeComponents
 
   alias Learning.{Practice, Speech}
-
-  @answer_colors ~w(answer-red answer-blue answer-green answer-purple)
+  alias Learning.Questions.Math
 
   def mount(%{"id" => id}, _session, socket) do
     case Practice.get_session(id, socket.assigns.current_user) do
@@ -26,6 +26,18 @@ defmodule LearningWeb.PracticeLive do
          |> push_navigate(to: ~p"/check")}
     end
   end
+
+  def handle_event("toggle", %{"answer" => option}, socket),
+    do: {:noreply, update(socket, :picks, &toggle(&1, option))}
+
+  def handle_event("submit_picks", _params, %{assigns: %{picks: [_, _ | _] = picks}} = socket) do
+    position = to_string(socket.assigns.question.position)
+    params = %{"position" => position, "answer" => Math.join_answers(picks)}
+    handle_event("answer", params, socket)
+  end
+
+  # Done needs two picks.
+  def handle_event("submit_picks", _params, socket), do: {:noreply, socket}
 
   def handle_event("answer", %{"position" => position} = params, socket) do
     %{session: session, question: question, show_hint: hint_used} = socket.assigns
@@ -59,11 +71,9 @@ defmodule LearningWeb.PracticeLive do
     question = Practice.next_question(session)
 
     socket
-    |> assign(session: session, question: question, answer: nil, show_hint: false)
+    |> assign(session: session, question: question, answer: nil, show_hint: false, picks: [])
     |> assign(results: if(question, do: [], else: Practice.skill_results(session.answers)))
   end
-
-  defp answer_color(index), do: Enum.at(@answer_colors, index)
 
   defp next_label(%{completed_at: nil}, %{correct: false}, %{retry: false}), do: "Try one like it"
   defp next_label(%{completed_at: nil}, _answer, _question), do: "Next question"
@@ -105,20 +115,11 @@ defmodule LearningWeb.PracticeLive do
               say={Speech.question(@question)}
               label="Read the question aloud"
             />
-            <div class="question-text">{@question.question}</div>
+            <.question_text text={@question.question} />
           </div>
 
           <div :if={!@answer}>
-            <div class="answers">
-              <button
-                :for={{option, index} <- Enum.with_index(@question.options)}
-                phx-click="answer"
-                phx-value-answer={option}
-                phx-value-position={@question.position}
-                class={"answer-btn #{answer_color(index)}"}
-              >
-                {option}
-              </button>
+            <.answers question={@question} picks={@picks}>
               <button
                 phx-click="answer"
                 phx-value-position={@question.position}
@@ -126,7 +127,7 @@ defmodule LearningWeb.PracticeLive do
               >
                 🤔 I don't know yet
               </button>
-            </div>
+            </.answers>
             <button :if={!@show_hint} phx-click="hint" class="hint-btn">💡 Milo's Hint</button>
             <div :if={@show_hint} class="hint-box question-row">
               <.read_aloud say={[Speech.say(@question.hint)]} label="Read the hint aloud" />

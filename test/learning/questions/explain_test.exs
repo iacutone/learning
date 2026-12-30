@@ -18,7 +18,10 @@ defmodule Learning.Questions.ExplainTest do
 
         assert matches?(picture, q), "#{q.question} (#{q.answer}): #{inspect(picture)}"
 
-        for picture <- [picture, q[:picture]], picture != nil do
+        options = Map.values(q[:option_pictures] || %{})
+        assert options == [] or length(options) == 4
+
+        for picture <- [picture, q[:picture] | options], picture != nil do
           assert render_component(&LearningWeb.PictureComponents.picture/1, picture: picture) =~
                    "<"
         end
@@ -35,6 +38,17 @@ defmodule Learning.Questions.ExplainTest do
     [_, total] = String.split(q.answer, " = ")
     matches?(picture, %{q | question: "", answer: total})
   end
+
+  defp matches?(picture, %{question: "Which equation is false?"} = q) do
+    sum = q.answer |> String.split(" = ") |> Enum.find(&(&1 =~ "+"))
+    matches?(picture, %{q | question: "", answer: total(sum)})
+  end
+
+  defp matches?({:line, _, _, _, to}, %{question: "Pick all the ways to make " <> total}),
+    do: "#{to}." == total
+
+  defp matches?({:line, _, _, from, to}, %{question: "Pick all the addition facts" <> rest}),
+    do: rest =~ " #{to} - #{from} = ?"
 
   defp matches?({:line, min, max, from, to}, q) do
     from in min..max and to in min..max and
@@ -55,6 +69,14 @@ defmodule Learning.Questions.ExplainTest do
     do: q.answer == if(a > b, do: ">", else: "<")
 
   defp matches?({:blocks, [a, b]}, q), do: a + b == number(q.answer)
+
+  defp matches?({:traded, tens, ones}, q),
+    do: q.answer =~ "#{ones} ones" and q.question =~ "show #{tens * 10 + ones} is"
+
+  defp matches?({:made, shape, pieces}, q),
+    do: q.answer == pieces and q.picture == {:made, shape, nil}
+
+  defp matches?({:blocks, [n]}, %{question: "One way" <> rest}), do: rest =~ " #{n} is"
   defp matches?({:blocks, [n]}, q), do: n == number(q.answer) or q.question =~ to_string(n)
 
   defp matches?({:coins, values}, %{question: "How many" <> _} = q),
@@ -98,6 +120,8 @@ defmodule Learning.Questions.ExplainTest do
   end
 
   defp matches?({kind, _}, _q), do: kind in [:shape, :emoji]
+
+  defp total(sum), do: sum |> String.split(" + ") |> Enum.map(&String.to_integer/1) |> Enum.sum()
 
   defp number(answer), do: answer |> to_string() |> String.replace("¢", "") |> String.to_integer()
 end

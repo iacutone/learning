@@ -5,13 +5,14 @@ defmodule LearningWeb.CheckLive do
   """
   use LearningWeb, :live_view
 
+  import LearningWeb.AnswerComponents
   import LearningWeb.PictureComponents
   import LearningWeb.PracticeComponents
 
   alias Learning.{Practice, Speech}
+  alias Learning.Questions.Math
 
   @grades ~w(kindergarten first second)
-  @answer_colors ~w(answer-red answer-blue answer-green answer-purple)
 
   def mount(_params, _session, socket) do
     {:ok, assign(socket, page_title: "Math Check", grades: @grades, session: nil, question: nil)}
@@ -49,12 +50,22 @@ defmodule LearningWeb.CheckLive do
     {:noreply, load(socket, session)}
   end
 
+  def handle_event("toggle", %{"answer" => option}, socket),
+    do: {:noreply, update(socket, :picks, &toggle(&1, option))}
+
+  def handle_event("submit_picks", _params, %{assigns: %{picks: [_, _ | _] = picks}} = socket) do
+    %{session: session, question: question} = socket.assigns
+    session = Practice.answer_question(session, question.position, Math.join_answers(picks))
+    {:noreply, load(socket, session)}
+  end
+
+  # Done needs two picks.
+  def handle_event("submit_picks", _params, socket), do: {:noreply, socket}
+
   defp load(socket, %{completed_at: nil} = session),
-    do: assign(socket, session: session, question: Practice.next_question(session))
+    do: assign(socket, session: session, question: Practice.next_question(session), picks: [])
 
   defp load(socket, session), do: push_navigate(socket, to: ~p"/check/#{session.id}/results")
-
-  defp answer_color(index), do: Enum.at(@answer_colors, index)
 
   def render(assigns) do
     ~H"""
@@ -109,19 +120,9 @@ defmodule LearningWeb.CheckLive do
           <.picture :if={@question[:picture]} picture={@question.picture} />
           <div class="question-row">
             <.read_aloud say={Speech.question(@question)} label="Read the question aloud" />
-            <div class="question-text">{@question.question}</div>
+            <.question_text text={@question.question} />
           </div>
-          <div class="answers">
-            <button
-              :for={{option, index} <- Enum.with_index(@question.options)}
-              phx-click="answer"
-              phx-value-answer={option}
-              phx-value-position={@question.position}
-              class={"answer-btn #{answer_color(index)}"}
-            >
-              {option}
-            </button>
-          </div>
+          <.answers question={@question} picks={@picks} />
         </div>
       </div>
     </div>

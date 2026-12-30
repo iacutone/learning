@@ -6,8 +6,11 @@ defmodule Learning.SpeechTest do
 
   test "says symbols as words" do
     for {written, spoken} <- [
-          {"10 - __ = 4", "10 minus blank equals 4"},
-          {"62 + 19 = 56 + __", "62 plus 19 equals 56 plus blank"},
+          {"10 - ? = 4", "10 minus what number equals 4"},
+          {"62 + 19 = 56 + ?", "62 plus 19 equals 56 plus what number"},
+          {"? + 5 = 8", "what number plus 5 equals 8"},
+          {"What is 5 + 3?", "What is 5 plus 3?"},
+          {"8, 9, __, 11", "8, 9, blank, 11"},
           {"38 > 21.", "38 is greater than 21."},
           {"3 < 5", "3 is less than 5"},
           {"A penny is 1¢ and 61¢ is more.", "A penny is 1 cent and 61 cents is more."},
@@ -37,6 +40,16 @@ defmodule Learning.SpeechTest do
              ["It's greater than. 38 is more than 21: 38 is greater than 21."]
   end
 
+  test "reads answers that are equations, but not pictures" do
+    question = %{question: "Which equation is false?", options: ["5 + 3 = 9", "8 = 7 + 1"]}
+
+    assert Speech.question(question) ==
+             ["Which equation is false?", "5 plus 3 equals 9", "8 equals 7 plus 1"]
+
+    pictures = Map.put(question, :option_pictures, %{})
+    assert Speech.question(pictures) == ["Which equation is false?"]
+  end
+
   test "names the rows of a chart" do
     question = %{
       question: "How many children picked fish?",
@@ -59,7 +72,7 @@ defmodule Learning.SpeechTest do
       spoken = Speech.question(question)
       texts = [Speech.say(question.hint), hd(Speech.explanation(question)) | spoken]
 
-      for text <- texts, do: refute(text =~ ~r/[_+=<>¢]| - |\d:\d|\ds\b/u, text)
+      for text <- texts, do: refute(text =~ ~r/[_+=<>¢]| - |\d:\d|\ds\b| \?/u, text)
       if skill == "data", do: assert(hd(spoken) =~ "the chart shows")
     end
   end

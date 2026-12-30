@@ -3,7 +3,7 @@ defmodule Learning.Speech do
   Words for the read-aloud button to say.
 
   Voices skip or misread symbols, so "10 - __ = 4" becomes
-  "10 minus blank equals 4".
+  "10 minus blank equals 4", and "5 + ? = 8" becomes "5 plus what number equals 8".
   """
 
   @signs %{"<" => "less than", ">" => "greater than", "=" => "equals"}
@@ -12,15 +12,16 @@ defmodule Learning.Speech do
   @doc """
   What to say for a question: the question itself, then each answer.
 
-  Answers are only read when they're words. Reading "457" or ">" aloud would
-  give away questions about reading numbers and signs.
+  Words and equations are read. Reading "457" or ">" aloud would give away
+  questions about reading numbers and signs, and pictures speak for themselves.
   """
   def question(question) do
     text = chart_rows(question[:picture]) <> say(question.question)
 
-    if Enum.all?(question.options, &(&1 =~ ~r/^[a-z ]{2,}$/i)),
-      do: [text | question.options],
-      else: [text]
+    if question[:option_pictures] == nil and
+         Enum.all?(question.options, &(&1 =~ ~r/[a-z]{2}|\d [+-] |^\? /i)),
+       do: [text | Enum.map(question.options, &say/1)],
+       else: [text]
   end
 
   @doc "What to say after a miss."
@@ -33,6 +34,9 @@ defmodule Learning.Speech do
   def say(text) do
     text
     |> replace(~r/_{2,}/, "blank")
+    |> replace(~r/(^|[=+-] |[:,] | and )\?(?= [=+-]|$|[ .,])/, fn _, before ->
+      before <> "what number"
+    end)
     |> replace(~r/\b(\d+)s\b/, fn all, n -> @skips[n] || all end)
     |> replace(~r/\b(\d{1,2}):(\d\d)\b/, fn _, hour, minute -> time(hour, minute) end)
     |> replace(~r/\b(\d+)¢/u, fn _, n -> if n == "1", do: "1 cent", else: "#{n} cents" end)

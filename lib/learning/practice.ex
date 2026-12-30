@@ -224,7 +224,8 @@ defmodule Learning.Practice do
     session = Repo.preload(session, :answers, force: true)
     question = next_question(session)
 
-    if question && question.position == position && picked in [nil | question.options] do
+    if question && question.position == position &&
+         picked in [nil | Math.possible_answers(question)] do
       answer = %{Answer.new(question, position, picked, hint_used) | session_id: session.id}
 
       # A second tab may have just saved the same position.

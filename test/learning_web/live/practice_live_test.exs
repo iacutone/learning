@@ -5,6 +5,7 @@ defmodule LearningWeb.PracticeLiveTest do
   import Learning.AccountsFixtures
 
   alias Learning.{Practice, Speech}
+  alias Learning.Questions.Math
 
   defp finished_check(user \\ nil) do
     session = Practice.start_check("first", user)
@@ -18,8 +19,16 @@ defmodule LearningWeb.PracticeLiveTest do
 
   defp current(practice), do: practice.id |> Practice.get_session(nil) |> Practice.next_question()
 
-  defp pick(view, option),
-    do: view |> element(~s|button[phx-value-answer="#{option}"]|) |> render_click()
+  # Answers rightly, by tapping each part of a pick-all answer and then Done
+  defp pick_right(view, question) do
+    for option <- Math.right_answers(question) do
+      view |> element(~s|button[phx-value-answer="#{option}"]|) |> render_click()
+    end
+
+    if question[:multiple],
+      do: view |> element("button", "Done") |> render_click(),
+      else: render(view)
+  end
 
   defp next(view), do: view |> element(~s|button[phx-click="next"]|) |> render_click()
 
@@ -63,7 +72,7 @@ defmodule LearningWeb.PracticeLiveTest do
     assert render(view) =~ ~r/Question\s+1\s+of/
 
     question = current(practice)
-    assert pick(view, question.answer) =~ "Yes!"
+    assert pick_right(view, question) =~ "Yes!"
     assert next(view) =~ ~r/Question\s+2\s+of/
   end
 
@@ -75,7 +84,7 @@ defmodule LearningWeb.PracticeLiveTest do
     view |> element("button", "Hint") |> render_click()
     assert has_element?(view, ".hint-box")
 
-    pick(view, current(practice).answer)
+    pick_right(view, current(practice))
     assert [%{hint_used: true}] = Practice.get_session(practice.id, nil).answers
   end
 
@@ -92,12 +101,37 @@ defmodule LearningWeb.PracticeLiveTest do
     assert spoken(view) == [Speech.explanation(question)]
   end
 
+  test "pick-all questions work in practice", %{conn: conn} do
+    check = finished_check()
+
+    # Enough tries that one is sure to be pick-all
+    {practice, question} =
+      fn ->
+        practice =
+          Learning.Repo.insert!(%Practice.Session{
+            kind: "practice",
+            subject: "math",
+            grade: "second",
+            check_id: check.id,
+            plan: List.duplicate("missing_numbers", 10)
+          })
+
+        {practice, practice.id |> Practice.get_session(nil) |> Practice.next_question()}
+      end
+      |> Stream.repeatedly()
+      |> Enum.find(fn {_, question} -> question[:multiple] end)
+
+    {:ok, view, _html} = live(conn, ~p"/practice/#{practice.id}")
+    assert pick_right(view, question) =~ "Yes!"
+    assert next(view) =~ ~r/Question\s+2\s+of/
+  end
+
   test "ends with results and another round", %{conn: conn} do
     practice = Practice.start_practice(finished_check())
     {:ok, view, _html} = live(conn, ~p"/practice/#{practice.id}")
 
     for _ <- 1..10 do
-      pick(view, current(practice).answer)
+      pick_right(view, current(practice))
       next(view)
     end
 

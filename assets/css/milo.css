@@ -124,6 +124,26 @@ body {
 .answer-btn:hover:not(:disabled) { transform: translateY(-2px); }
 .answer-btn:disabled { cursor: default; }
 
+.answers .answer-btn { justify-content: flex-start; gap: 14px; }
+.answer-letter {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: white;
+  color: #333;
+  font-size: 1.1rem;
+  font-weight: 900;
+  line-height: 36px;
+  text-align: center;
+}
+.answer-picture { flex: 1; padding: 6px; border-radius: 12px; background: white; }
+.answer-picture .picture { width: 110px; margin: 0 auto; }
+.answer-picture .to-scale { margin: 6px auto; }
+.answer-picked { outline: 5px solid #333; }
+.picks-row { display: flex; align-items: center; justify-content: flex-end; gap: 16px; margin-top: 16px; }
+.picks-row .btn:disabled { opacity: 0.45; cursor: default; }
+
 .answer-red { background: #FF6B6B; color: white; box-shadow: 0 4px 0 #E85555; }
 .answer-blue { background: #4D96FF; color: white; box-shadow: 0 4px 0 #3A7BD5; }
 .answer-green { background: #4ECDC4; color: white; box-shadow: 0 4px 0 #3BA99C; }
@@ -174,6 +194,8 @@ body {
 .title-green { color: #2ECC71; }
 .subtitle { font-size: 1.3rem; font-weight: 700; color: #666; }
 .question-text { font-size: 1.4rem; font-weight: 800; color: #333; margin-bottom: 20px; }
+
+.must-see { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
 
 /* Read-aloud button beside a question, hint or explanation */
 .question-row { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
@@ -553,6 +575,10 @@ header p, .header p {
 .pic-jump-label { font-size: 18px; font-weight: 900; fill: #2C62AD; }
 .pic-start { fill: #888; }
 .pic-end { fill: #2ECC71; stroke: #1E8449; stroke-width: 2; }
+.to-scale { display: block; width: calc(var(--units) * 21px); max-width: 100%; margin: 12px auto; }
+.to-scale polygon { fill: #FF9F43; stroke: #8A4B00; stroke-width: 0.08; stroke-linejoin: round; }
+.to-scale line { stroke: #333; stroke-width: 0.1; stroke-dasharray: 0.25 0.18; }
+.block-ones.block-many { grid-template-columns: repeat(5, calc(var(--cell) + 1px)); }
 .pic-shape { fill: #D6E6FA; stroke: #3A7BD5; stroke-width: 4; }
 .blocks { --cell: 8px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 28px; margin: 16px 0; }
 .blocks-small { --cell: 5px; }
@@ -651,6 +677,14 @@ button, .btn { touch-action: manipulation; }
 .chart-key { padding: 3px 12px; font-size: 0.9rem; font-weight: 700; color: #555; text-align: center; }
 .tally { width: 44px; height: 34px; margin-right: 6px; }
 .tally line { stroke: #333; stroke-width: 3; stroke-linecap: round; }
+
+/* Phones: smaller letters, so more answers fit */
+@media (max-width: 699px) {
+  .answer-letter { width: 28px; height: 28px; line-height: 28px; font-size: 1rem; }
+  .answers .answer-btn { padding: 12px 16px; margin-bottom: 10px; }
+  .answer-picture { padding: 2px; }
+  .answer-picture .picture { width: 90px; }
+}
 
 /* Tablets: bigger text and pictures, with answers two by two */
 @media (min-width: 700px) {
