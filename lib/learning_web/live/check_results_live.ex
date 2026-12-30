@@ -1,5 +1,5 @@
 defmodule LearningWeb.CheckResultsLive do
-  @moduledoc "What a finished math check found, written for parents."
+  @moduledoc "What a finished check found, written for parents."
   use LearningWeb, :live_view
 
   import LearningWeb.PracticeComponents
@@ -16,7 +16,7 @@ defmodule LearningWeb.CheckResultsLive do
 
         {:ok,
          assign(socket,
-           page_title: "Math Check Results",
+           page_title: "Check Results",
            session: session,
            results: results,
            # The same three that practice starts with
@@ -48,7 +48,7 @@ defmodule LearningWeb.CheckResultsLive do
         <div style="font-size: 4rem;">🐵</div>
         <h1 class="title title-green">You did it!</h1>
         <p class="subtitle">
-          {grade_label(@session.grade)} math · {Practice.season(@session.completed_at)}
+          {grade_label(@session.grade)} {@session.subject} · {Practice.season(@session.completed_at)}
         </p>
       </div>
 

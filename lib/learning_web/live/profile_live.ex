@@ -17,7 +17,7 @@ defmodule LearningWeb.ProfileLive do
      assign(socket,
        page_title: "My Progress",
        confirm_email: if(user.confirmed_at, do: nil, else: :ask),
-       checks: user |> Practice.list_sessions("check") |> checks_by_grade(),
+       checks: user |> Practice.list_sessions("check") |> checks_by_subject(),
        games_played: length(games),
        recent_games: Enum.take(games, @recent_games)
      )}
@@ -45,12 +45,12 @@ defmodule LearningWeb.ProfileLive do
     end
   end
 
-  # One table per grade, with the latest check from each season as a column.
-  defp checks_by_grade(sessions) do
-    for grade <- sessions |> Enum.map(& &1.grade) |> Enum.uniq() do
+  # One table per subject and grade, with the latest check from each season as a column.
+  defp checks_by_subject(sessions) do
+    for {subject, grade} <- sessions |> Enum.map(&{&1.subject, &1.grade}) |> Enum.uniq() do
       seasons =
         sessions
-        |> Enum.filter(&(&1.grade == grade))
+        |> Enum.filter(&(&1.subject == subject and &1.grade == grade))
         |> Enum.uniq_by(&Practice.season(&1.completed_at))
         |> Enum.reverse()
         |> Enum.map(fn session ->
@@ -61,7 +61,11 @@ defmodule LearningWeb.ProfileLive do
           }
         end)
 
-      %{grade: grade, skills: Learning.Questions.Math.skills(grade), seasons: seasons}
+      %{
+        name: "#{grade_label(grade)} #{subject}",
+        skills: Learning.Questions.skills(subject, grade),
+        seasons: seasons
+      }
     end
   end
 
@@ -101,14 +105,14 @@ defmodule LearningWeb.ProfileLive do
       </div>
 
       <div class="card">
-        <h2 class="section-title">🧭 Math checks</h2>
+        <h2 class="section-title">🧭 Skills checks</h2>
         <%= if @checks == [] do %>
-          <p class="note">No math checks yet. Take one before each Star test to compare them.</p>
+          <p class="note">No checks yet. Take one before each Star test to compare them.</p>
         <% else %>
           <div :for={check <- @checks} class="season-scroll">
             <table class="season-table">
               <caption class="skill-name" style="text-align: left; padding-top: 12px;">
-                {grade_label(check.grade)}
+                {check.name}
               </caption>
               <thead>
                 <tr>
@@ -137,13 +141,13 @@ defmodule LearningWeb.ProfileLive do
               class="btn btn-green"
               style="font-size: 1.1rem; padding: 12px 24px; margin: 12px 0;"
             >
-              Practice {grade_label(check.grade)} skills
+              Practice {check.name}
             </button>
           </div>
           <p class="note">Each column is the latest check from that season.</p>
         <% end %>
         <a href="/check" class="btn btn-blue" style="font-size: 1.1rem; padding: 12px 24px;">
-          Take a math check
+          Take a check
         </a>
       </div>
 

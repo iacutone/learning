@@ -2,7 +2,7 @@ defmodule Learning.Practice do
   @moduledoc """
   Saves what children answer and works out which skills need practice.
 
-  The math check asks two to four questions on each skill. Each skill starts at
+  A math or reading check asks two to four questions on each skill. Each skill starts at
   level 2 and moves up after a right answer and down after a wrong one.
 
   Practice after a check is ten questions, mostly on the weakest skills it found.
@@ -12,23 +12,26 @@ defmodule Learning.Practice do
 
   alias Learning.Accounts.User
   alias Learning.Practice.{Answer, Session}
+  alias Learning.Questions
   alias Learning.Questions.Math
   alias Learning.Repo
 
   @practice_length 10
   @guest_days 30
 
-  def check_length(grade), do: grade |> Math.check_plan() |> length()
+  def check_length(subject \\ "math", grade),
+    do: subject |> Questions.check_plan(grade) |> length()
+
   def practice_length, do: @practice_length
 
-  @doc "Starts a math check. `user` is nil when nobody is signed in."
-  def start_check(grade, user) do
+  @doc "Starts a check. `user` is nil when nobody is signed in."
+  def start_check(subject \\ "math", grade, user) do
     delete_old_guest_sessions()
 
     session =
       Repo.insert!(%Session{
         kind: "check",
-        subject: "math",
+        subject: subject,
         grade: grade,
         user_id: user && user.id
       })
@@ -90,7 +93,7 @@ defmodule Learning.Practice do
     history = history(check.id)
 
     # Checks from before a skill was added have no answers for it.
-    for skill <- Math.skills(check.grade),
+    for skill <- Questions.skills(check.subject, check.grade),
         answers = history |> Enum.filter(&(&1.skill == skill)) |> Enum.take(-4),
         answers != [] do
       [result] = skill_results(answers)
@@ -161,7 +164,9 @@ defmodule Learning.Practice do
   In practice, a miss is followed by one similar question, marked `:retry`.
   """
   def next_question(%Session{completed_at: nil, kind: "check"} = session) do
-    skill = session.grade |> Math.check_plan() |> Enum.at(length(session.answers))
+    skill =
+      session.subject |> Questions.check_plan(session.grade) |> Enum.at(length(session.answers))
+
     question(session, skill, check_level(session.answers, skill), session.answers)
   end
 
@@ -184,8 +189,8 @@ defmodule Learning.Practice do
     position = length(session.answers) + 1
     :rand.seed(:exsss, :erlang.phash2({session.id, position}))
 
-    skill
-    |> Math.new_question(session.grade, level, Enum.map(seen, &Math.key/1))
+    session.subject
+    |> Questions.new_question(skill, session.grade, level, Enum.map(seen, &Math.key/1))
     |> Map.put(:position, position)
   end
 
@@ -225,7 +230,7 @@ defmodule Learning.Practice do
     question = next_question(session)
 
     if question && question.position == position &&
-         picked in [nil | Math.possible_answers(question)] do
+         picked in [nil | Questions.possible_answers(question)] do
       answer = %{Answer.new(question, position, picked, hint_used) | session_id: session.id}
 
       # A second tab may have just saved the same position.
@@ -239,7 +244,7 @@ defmodule Learning.Practice do
   end
 
   defp finished?(%{kind: "check"} = session),
-    do: length(session.answers) >= check_length(session.grade)
+    do: length(session.answers) >= check_length(session.subject, session.grade)
 
   defp finished?(session) do
     {slot, _missed} = practice_progress(session)

@@ -12,6 +12,8 @@ defmodule Learning.Questions.Math do
   Ranges follow Florida's B.E.S.T. math standards for each grade.
   """
 
+  import Learning.Questions, only: [join_answers: 1]
+
   alias Learning.Questions.Explain
 
   # Skills for each grade, covering the topics in Florida's standards. In the math
@@ -130,31 +132,6 @@ defmodule Learning.Questions.Math do
 
   defp samples(skill, grade, level), do: for(_ <- 1..40, do: generate(skill, grade, level))
   defp unseen(questions, seen), do: Enum.find(questions, hd(questions), &(key(&1) not in seen))
-
-  @doc "Joins the answers to a pick-all question, the same way whatever order they're picked in."
-  def join_answers(picks) do
-    {last, rest} = picks |> Enum.sort() |> List.pop_at(-1)
-    if rest == [], do: last, else: "#{Enum.join(rest, ", ")} and #{last}"
-  end
-
-  @doc "The options to pick for a question's answer. There's only one unless it's pick-all."
-  def right_answers(%{multiple: true} = question),
-    do: String.split(question.answer, [", ", " and "])
-
-  def right_answers(question), do: [question.answer]
-
-  @doc "Every answer a child could give. Pick-all questions need at least two picks."
-  def possible_answers(%{multiple: true, options: options}),
-    do: for(picks <- subsets(options), length(picks) >= 2, do: join_answers(picks))
-
-  def possible_answers(%{options: options}), do: options
-
-  defp subsets([]), do: [[]]
-
-  defp subsets([first | rest]) do
-    rest = subsets(rest)
-    rest ++ Enum.map(rest, &[first | &1])
-  end
 
   @doc "Identifies a question. Clock questions share their wording, so the answer counts too."
   def key(question), do: {question.question, question.answer}
