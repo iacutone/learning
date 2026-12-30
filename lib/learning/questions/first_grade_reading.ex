@@ -137,7 +137,19 @@ defmodule Learning.Questions.FirstGradeReading do
       {"Which word is the opposite of \"up\"?", "down", ~w(over top in),
        "Up and down are opposites."},
       {"Which word is the opposite of \"hot\"?", "cold", ~w(warm red dry),
-       "Hot and cold are opposites."}
+       "Hot and cold are opposites."},
+      {"Which one is a tool?", "hammer", ~w(cake sock cow), "A hammer is a tool."},
+      {"Which word is a shape?", "circle", ~w(happy milk jump), "A circle is a round shape."},
+      {"Which one can you ride?", "bike", ~w(cup lamp sock), "You can ride a bike."},
+      {"Which one is part of your body?", "elbow", ~w(pillow jacket window),
+       "Your elbow is where your arm bends."},
+      {"Which word names a feeling?", "sad", ~w(green walk nine), "Sad is a way you can feel."},
+      {"Which word is the opposite of \"day\"?", "night", ~w(sun week morning),
+       "Day and night are opposites."},
+      {"Which word is the opposite of \"open\"?", "shut", ~w(wide door new),
+       "Something shut is not open."},
+      {"Which word is the opposite of \"wet\"?", "dry", ~w(rain cold soft),
+       "Wet and dry are opposites."}
     ],
     2 => [
       {"Which word means the same as \"happy\"?", "glad", ~w(mad tired small),
@@ -155,7 +167,22 @@ defmodule Learning.Questions.FirstGradeReading do
       {"Which one does not belong with the others?", "truck", ~w(carrot corn peas),
        "The others are vegetables. A truck isn't."},
       {"Which one does not belong with the rest?", "pillow", ~w(hammer saw drill),
-       "The others are tools. A pillow isn't."}
+       "The others are tools. A pillow isn't."},
+      {"Which word means the same as \"small\"?", "tiny", ~w(huge heavy tall),
+       "Something tiny is small."},
+      {"Which word means the same as \"mad\"?", "angry", ~w(sleepy kind funny),
+       "Angry is another word for mad."},
+      {"Which word means the same as \"jump\"?", "hop", ~w(sit crawl rest), "To hop is to jump."},
+      {"Which word means the same as \"gift\"?", "present", ~w(cake game party),
+       "Present is another word for gift."},
+      {"Which word is the opposite of \"early\"?", "late", ~w(soon first new),
+       "Early and late are opposites."},
+      {"Which word is the opposite of \"laugh\"?", "cry", ~w(smile talk joke),
+       "Laugh and cry are opposites."},
+      {"Which word is the opposite of \"strong\"?", "weak", ~w(big brave hard),
+       "Something weak is not strong."},
+      {"Which one does not belong with the others?", "banana", ~w(red blue green),
+       "The others are colors. A banana is a fruit."}
     ],
     3 => [
       {"Which sentence uses \"bat\" to mean an animal?", "The bat flew at night.",
@@ -175,7 +202,30 @@ defmodule Learning.Questions.FirstGradeReading do
        "If you're exhausted, you need a rest."},
       {"What does it mean to be \"gentle\" with a kitten?", "To touch it softly",
        ["To run after it", "To feed it a lot", "To shout at it"],
-       "Gentle means soft and careful."}
+       "Gentle means soft and careful."},
+      {"Which sentence uses \"light\" to mean not heavy?", "The feather is light.",
+       ["Turn on the light.", "The light is too bright.", "I see a light."],
+       "A feather is easy to lift, so it's light."},
+      {"Which sentence uses \"ring\" to mean something you wear?",
+       "She has a gold ring on her finger.",
+       ["I heard the bell ring.", "The phone will ring soon.", "Ring the bell."],
+       "You wear a ring on your finger. The others are about a sound."},
+      {"Which sentence uses \"wave\" to mean water?", "A big wave hit the sand.",
+       ["Wave to your friend.", "I wave good-bye.", "She will wave at us."],
+       "Waves in the sea hit the sand. The others are about moving your hand."},
+      {"Which word means \"a little bit wet\"?", "damp", ~w(soaked dusty frozen),
+       "Something damp is a little wet. Something soaked is very wet."},
+      {"Which word means \"to look at something for a long time\"?", "stare",
+       ~w(blink glance whisper), "To stare is to keep looking. To glance is to look quickly."},
+      {"Which word means \"to walk very quietly\"?", "tiptoe", ~w(stomp gallop march),
+       "You tiptoe when you don't want to be heard."},
+      {"What does it mean to \"share\" a snack?", "To give some to a friend",
+       ["To eat it all", "To hide it", "To drop it"],
+       "When you share, someone else gets some too."},
+      {"What does it mean if a room is \"crowded\"?", "It is full of people",
+       ["It is very dark", "It is very clean", "It is empty"], "A crowd is a lot of people."},
+      {"What is a \"nibble\"?", "A tiny bite", ["A loud noise", "A long nap", "A big jump"],
+       "To nibble is to take tiny bites."}
     ]
   }
 
@@ -188,7 +238,17 @@ defmodule Learning.Questions.FirstGradeReading do
       {"Birds can ___.", "fly", ~w(write drive read), "Birds have wings, so they can fly."},
       {"I put ___ on my feet.", "shoes", ~w(hats cups gloves), "Shoes go on your feet."},
       {"It is dark. Turn on the ___.", "light", ~w(door soup grass), "A light helps you see."},
-      {"The cow lives on a ___.", "farm", ~w(cup boat star), "Cows live on farms."}
+      {"The cow lives on a ___.", "farm", ~w(cup boat star), "Cows live on farms."},
+      {"The dog wags his ___.", "tail", ~w(cup bed book), "Dogs wag their tails."},
+      {"I sleep in my ___.", "bed", ~w(soup sink cup), "A bed is for sleeping."},
+      {"We read a ___.", "book", ~w(milk sock bath), "A book has words to read."},
+      {"The sun is ___.", "hot", ~w(wet cold green), "The sun is very hot."},
+      {"A bird made a ___ in the tree.", "nest", ~w(car lake shoe), "Birds make nests."},
+      {"I drink ___ with my lunch.", "milk", ~w(sand rocks paper),
+       "Milk is something you drink."},
+      {"Kick the ___ to me.", "ball", ~w(rain moon lake), "You can kick a ball."},
+      {"The frog can ___.", "hop", ~w(sew write drive), "Frogs hop."},
+      {"I wash my hands with ___.", "soap", ~w(mud jam sand), "Soap gets your hands clean."}
     ],
     2 => [
       {"The cat hid ___ the bed.", "under", ~w(because very until),
@@ -203,7 +263,22 @@ defmodule Learning.Questions.FirstGradeReading do
       {"Be ___. The baby is asleep.", "quiet", ~w(loud fast messy),
        "A loud noise would wake the baby."},
       {"There are three ___ in the tree.", "birds", ~w(bird water sky),
-       "\"Three\" means more than one, so it's \"birds\"."}
+       "\"Three\" means more than one, so it's \"birds\"."},
+      {"We ___ playing a game right now.", "are", ~w(is am was), "\"We\" goes with \"are\"."},
+      {"She ___ a new bike.", "has", ~w(have having are), "\"She\" goes with \"has\"."},
+      {"The mouse is small, ___ the elephant is big.", "but", ~w(because under if),
+       "\"But\" shows how they're different."},
+      {"The fish swims ___ the water.", "in", ~w(and so if),
+       "\"In\" tells where the fish swims."},
+      {"Do you want milk ___ juice?", "or", ~w(but so because), "\"Or\" lets you choose one."},
+      {"Tomorrow we ___ go to the zoo.", "will", ~w(did was has),
+       "Tomorrow hasn't come yet, so the word is \"will\"."},
+      {"The ___ are in the nest.", "eggs", ~w(egg sky rain),
+       "\"Are\" means more than one, so it's \"eggs\"."},
+      {"Last night I ___ a funny dream.", "had", ~w(have has having),
+       "Last night is over, so the word is \"had\"."},
+      {"We wait ___ the bus comes.", "until", ~w(under of with),
+       "\"Until\" tells how long we wait."}
     ],
     3 => [
       {"The ice cream ___ in the hot sun.", "melted", ~w(froze barked grew),
@@ -219,7 +294,23 @@ defmodule Learning.Questions.FirstGradeReading do
       {"The ant carried a crumb that was ___ than its head.", "bigger", ~w(big biggest bigs),
        "Use \"bigger\" with \"than\"."},
       {"The glass can break, so carry it ___.", "carefully", ~w(quickly loudly never),
-       "Being careful keeps the glass safe."}
+       "Being careful keeps the glass safe."},
+      {"My shoes got muddy, so I ___ them.", "cleaned", ~w(ate sang planted),
+       "You clean things that are muddy."},
+      {"The baby bird was ___ to fly, so it stayed in the nest.", "unable", ~w(ready able happy),
+       "\"Unable\" means not able. That's why it stayed."},
+      {"Of all the dogs, Max is the ___.", "smallest", ~w(small smaller smalls),
+       "Use \"smallest\" when you compare more than two."},
+      {"After the storm, a ___ came out in the sky.", "rainbow", ~w(puddle blanket sandwich),
+       "You can see a rainbow in the sky after rain."},
+      {"The library was so ___ that I could hear the clock tick.", "silent",
+       ~w(noisy crowded bright), "You can only hear a clock tick when it's very quiet."},
+      {"I looked everywhere, but I could not ___ my book.", "find", ~w(found finding finds),
+       "After \"could not\", use \"find\"."},
+      {"If you mix blue and yellow paint, you ___ green.", "get", ~w(gets getting gotten),
+       "\"You\" goes with \"get\"."},
+      {"The puppy ___ behind the couch because it was scared.", "hid", ~w(danced giggled sang),
+       "Puppies may hide when they're scared."}
     ]
   }
 
@@ -321,6 +412,96 @@ defmodule Learning.Questions.FirstGradeReading do
     lines: ["Hop, frog, hop,", "Do not stop.", "Jump in the pool,", "Where it is cool."]
   }
 
+  @snow %{
+    title: "Snow Day",
+    lines: [
+      "Lin woke up and saw snow.",
+      "She put on her boots and hat.",
+      "She made a snowman with Grandpa.",
+      "They gave it a carrot nose.",
+      "Then they went in and drank hot cocoa."
+    ]
+  }
+  @seed %{
+    title: "Max's Seed",
+    lines: [
+      "Max put a seed in a pot.",
+      "He gave it water and sun.",
+      "For days, nothing grew.",
+      "\"I will wait,\" said Max.",
+      "One day, he saw a little green leaf!"
+    ]
+  }
+  @mitten %{
+    title: "The Lost Mitten",
+    lines: [
+      "Ava lost one blue mitten.",
+      "She looked under her bed.",
+      "She looked in her bag.",
+      "Her dog Bo had it in his bed!",
+      "Ava laughed and gave Bo a hug."
+    ]
+  }
+  @boat %{
+    title: "Omar's Boat",
+    lines: [
+      "Omar made a boat out of paper.",
+      "He put it in the pond.",
+      "The boat got wet and sank.",
+      "Omar got a piece of wood.",
+      "\"This boat will float,\" he said."
+    ]
+  }
+  @new_school %{
+    title: "The First Day",
+    lines: [
+      "It was Zoe's first day at a new school.",
+      "She was scared and held Mom's hand tight.",
+      "A girl named Kim sat next to her.",
+      "\"Do you want to play?\" asked Kim.",
+      "Zoe smiled and let go of Mom's hand."
+    ]
+  }
+  # These have longer sentences, for children who are ready for Star Reading.
+  @lemonade %{
+    title: "The Lemonade Stand",
+    lines: [
+      "Nia and Leo wanted to buy a gift for Mom.",
+      "But they had no money, so they sold lemonade.",
+      "Leo squeezed the lemons. Nia made a big sign.",
+      "It was a hot day, so many people came.",
+      "That night, they gave Mom yellow flowers."
+    ]
+  }
+  @little_bird %{
+    title: "Little Bird",
+    lines: [
+      "Little Bird wanted to fly, but she was afraid.",
+      "\"What if I fall?\" she asked Mother Bird.",
+      "\"I will be right here,\" said Mother Bird.",
+      "Little Bird flapped her wings and jumped.",
+      "\"Look at me! I can fly!\" she said."
+    ]
+  }
+
+  @snail %{
+    title: "Snail",
+    lines: ["Little snail,", "Slow and small,", "Climbs up, up, up", "The garden wall."]
+  }
+  @rain_song %{
+    title: "Rain Song",
+    lines: [
+      "Drip, drop,",
+      "Hear it plop.",
+      "",
+      "Splash, splish,",
+      "Like a fish.",
+      "",
+      "Out comes the sun,",
+      "Time to run!"
+    ]
+  }
+
   # {text, question, answer, wrong answers, lines that show it, explanation or nil}
   @stories %{
     1 => [
@@ -334,7 +515,24 @@ defmodule Learning.Questions.FirstGradeReading do
       {@ant, "What did Ant find?", "A crumb", ["A leaf", "A friend", "A home"], [0], nil},
       {@rain, "What does Mia make?", "A tent", ["A kite", "A cake", "A boat"], [2], nil},
       {@gus, "Where does Gus dig?", "In the mud", ["In the tub", "In the snow", "In the house"],
-       [1], nil}
+       [1], nil},
+      {@snow, "What did they use for the snowman's nose?", {"A carrot", "🥕"},
+       [{"An apple", "🍎"}, {"A banana", "🍌"}, {"Corn", "🌽"}], [3], nil},
+      {@seed, "What did Max put in the pot?", "A seed", ["A rock", "A toy", "A bug"], [0], nil},
+      {@mitten, "What did Ava lose?", "A mitten", ["A hat", "A shoe", "A book"], [0], nil},
+      {@mitten, "Which word tells how the mitten looks?", "blue", ["lost", "under", "bag"], [0],
+       "Blue is a color, so it tells how the mitten looks."},
+      {@boat, "What is Omar's first boat made of?", "Paper", ["Rocks", "Glass", "Wood"], [0],
+       nil},
+      {@new_school, "Who sits next to Zoe?", "Kim", ["The teacher", "Her brother", "Her dad"],
+       [2], nil},
+      {@lemonade, "What did Nia make?", "A sign", ["A cake", "A hat", "A card"], [2], nil},
+      {@little_bird, "What does Little Bird want to do?", "Fly", ["Swim", "Sleep", "Dig"], [0],
+       nil},
+      {@snail, "What does the snail climb?", "A wall", ["A tree", "A hill", "A chair"], [2, 3],
+       nil},
+      {@rain_song, "What comes out at the end of the poem?", {"The sun", "☀️"},
+       [{"The moon", "🌙"}, {"A frog", "🐸"}, {"A star", "⭐"}], [6], nil}
     ],
     2 => [
       {@kite, "What is the problem in the story?", "The kite is stuck",
@@ -358,7 +556,26 @@ defmodule Learning.Questions.FirstGradeReading do
       {@bedtime, "How many stanzas does this poem have?", "3", ["2", "6", "8"], [],
        "A stanza is a group of lines. A space comes between them. Count the groups: 3."},
       {@frog_song, "How many stanzas does this poem have?", "1", ["2", "3", "4"], [],
-       "A stanza is a group of lines. There are no spaces here, so it's all 1 group."}
+       "A stanza is a group of lines. There are no spaces here, so it's all 1 group."},
+      {@snow, "What does Lin do before she makes the snowman?", "Puts on her boots",
+       ["Drinks cocoa", "Finds a carrot", "Goes to school"], [1, 2], nil},
+      {@seed, "What happens at the end of the story?", "A leaf grows",
+       ["The pot breaks", "Max gets a new pot", "Max stops waiting"], [4], nil},
+      {@mitten, "Where was the mitten?", "In Bo's bed",
+       ["In Ava's bag", "Under Ava's bed", "At school"], [3], nil},
+      {@boat, "What is the problem in the story?", "The boat sinks",
+       ["Omar falls in the pond", "Omar has no paper", "The pond is dry"], [2], nil},
+      {@new_school, "What does Kim ask Zoe to do?", "Play",
+       ["Eat lunch", "Go home", "Read a book"], [3], nil},
+      {@lemonade, "Why do Nia and Leo sell lemonade?", "To buy a gift",
+       ["To make friends", "To cool off", "Mom told them to"], [0, 1], nil},
+      {@lemonade, "What does Leo do to help?", "Squeezes the lemons",
+       ["Makes the sign", "Picks the flowers", "Cuts the grass"], [2], nil},
+      {@little_bird, "Why is Little Bird afraid?", "She might fall",
+       ["It is dark", "She is lost", "A cat is near"], [1], nil},
+      {@rain_song, "Which words in the poem sound like falling rain?", "Drip, drop",
+       ["Like a fish", "Time to run", "Out comes the sun"], [0],
+       "Say \"drip, drop\" out loud. It sounds like rain."}
     ],
     3 => [
       {@tooth, "Who is telling the story?", "The child who lost a tooth",
@@ -381,7 +598,33 @@ defmodule Learning.Questions.FirstGradeReading do
       {@bedtime, "Which word rhymes with \"red\" in the poem?", "bed", ["down", "moon", "stars"],
        [1, 4], "\"Red\" and \"bed\" end with the same sound."},
       {@frog_song, "Which word rhymes with \"pool\" in the poem?", "cool",
-       ["hop", "stop", "jump"], [2, 3], "\"Pool\" and \"cool\" end with the same sound."}
+       ["hop", "stop", "jump"], [2, 3], "\"Pool\" and \"cool\" end with the same sound."},
+      {@snow, "Why do they most likely drink hot cocoa?", "To get warm",
+       ["To get sleepy", "To melt the snow", "To feed the snowman"], [2, 4],
+       "They were out in the cold snow, and a hot drink warms you up."},
+      {@seed, "What lesson does this story teach?", "Good things can take time",
+       ["Plants don't need water", "Always be first", "Never go outside"], [2, 3, 4],
+       "Max had to wait for days, and then the leaf came."},
+      {@mitten, "How does Ava feel when she finds the mitten?", "Happy",
+       ["Angry", "Scared", "Sad"], [4], "She laughs and hugs Bo, so she's happy."},
+      {@boat, "How does Omar fix his problem?", "He uses wood",
+       ["He dries the paper", "He buys a new boat", "He asks Dad to help"], [3, 4],
+       "Paper sank, so Omar got wood, which floats."},
+      {@new_school, "How does Zoe feel in the story?", "First scared, then happy",
+       ["First happy, then mad", "First sleepy, then sad", "Scared the whole time"], [1, 4],
+       "She was scared at first. At the end, she smiled and let go of Mom's hand."},
+      {@lemonade, "Why did so many people want lemonade?", "It was hot outside",
+       ["It was free", "It was late at night", "They were hungry"], [3], nil},
+      {@lemonade, "What did Nia and Leo do with the money?", "They bought flowers",
+       ["They bought lemons", "They bought a toy", "They lost it"], [0, 4],
+       "They wanted to buy Mom a gift, and that night they gave her flowers."},
+      {@little_bird, "What does Little Bird learn?", "She can be brave",
+       ["She should stay home", "Flying is bad", "Wings are heavy"], [0, 3, 4],
+       "She was afraid, but she tried, and then she could fly."},
+      {@snail, "Which word rhymes with \"small\" in the poem?", "wall", ["snail", "slow", "up"],
+       [1, 3], "\"Small\" and \"wall\" end with the same sounds."},
+      {@rain_song, "Which word rhymes with \"sun\" in the poem?", "run",
+       ["fish", "drop", "splash"], [6, 7], "\"Sun\" and \"run\" end with the same sounds."}
     ]
   }
 
@@ -449,6 +692,74 @@ defmodule Learning.Questions.FirstGradeReading do
     ]
   }
 
+  @weather %{
+    title: "My Weather Book: Contents",
+    lines: ["Rain ... 3", "Snow ... 6", "Wind ... 9", "Storms ... 12"]
+  }
+  @spiders %{
+    title: "Spiders",
+    lines: [
+      "Spiders have eight legs.",
+      "Many spiders spin webs.",
+      "The webs help them catch bugs.",
+      "Spiders are not insects."
+    ]
+  }
+  @moon %{
+    title: "The Moon",
+    lines: [
+      "The moon goes around the Earth.",
+      "It has no air, plants, or animals.",
+      "Its light comes from the sun.",
+      "People have walked on the moon."
+    ]
+  }
+  @teeth %{
+    title: "Healthy Teeth",
+    lines: [
+      "Brush your teeth two times a day.",
+      "Eat foods like apples and carrots.",
+      "Too much candy can hurt your teeth.",
+      "See a dentist to keep them healthy."
+    ]
+  }
+  @firefighters %{
+    title: "Firefighters",
+    lines: [
+      "Firefighters put out fires.",
+      "They wear thick coats to stay safe.",
+      "They ride in a big truck.",
+      "They teach people about fire safety."
+    ]
+  }
+  @butterfly %{
+    title: "From Egg to Butterfly",
+    lines: [
+      "First, a butterfly lays an egg.",
+      "Next, a caterpillar comes out and eats leaves.",
+      "Then, it makes a hard shell and rests inside.",
+      "Last, it comes out as a butterfly."
+    ]
+  }
+  @recess %{
+    title: "Recess",
+    lines: [
+      "Recess is a time to play.",
+      "Kids can run and climb.",
+      "It helps them learn better in class.",
+      "Every school should have more recess!"
+    ]
+  }
+  @turtles %{
+    title: "Turtles",
+    lines: [
+      "Turtles move slowly on land.",
+      "Some turtles live on land.",
+      "Some turtles live in water.",
+      "All turtles lay eggs."
+    ]
+  }
+
   # Lists of facts, where the answers are the sentences themselves
   @fact_lists [
     {"Fox Facts", "Which sentence tells how foxes look?", "Foxes have red fur.",
@@ -459,7 +770,13 @@ defmodule Learning.Questions.FirstGradeReading do
      "Grass and carrots are food."},
     {"Whale Facts", "Which sentence tells where whales live?", "Whales swim in the sea.",
      ["Whales are very big.", "Whales eat small fish.", "Whales sing songs."],
-     "The sea is a place."}
+     "The sea is a place."},
+    {"Owl Facts", "Which sentence tells when owls hunt?", "Most owls hunt at night.",
+     ["Owls have big eyes.", "Owls eat mice.", "Many owls live in trees."],
+     "Night is a time, so it tells when."},
+    {"Bear Facts", "Which sentence tells how bears look?", "Many bears have brown fur.",
+     ["Bears sleep in winter.", "Bears eat berries and fish.", "Bears live in the woods."],
+     "Brown fur is something you can see."}
   ]
 
   @facts %{
@@ -471,7 +788,19 @@ defmodule Learning.Questions.FirstGradeReading do
       {@penguins, "What do penguins eat?", {"Fish", "🐟"},
        [{"Apples", "🍎"}, {"Grass", "🌿"}, {"Bread", "🍞"}], [2], nil},
       {@library, "What can you take home from a library?", {"Books", "📚"},
-       [{"Food", "🍕"}, {"Pets", "🐶"}, {"Toys", "🧸"}], [1], nil}
+       [{"Food", "🍕"}, {"Pets", "🐶"}, {"Toys", "🧸"}], [1], nil},
+      {@spiders, "How many legs do spiders have?", "8", ["2", "4", "6"], [0], nil},
+      {@spiders, "What do many spiders spin?", "Webs", ["Nests", "Hats", "Leaves"], [1], nil},
+      {@moon, "What does the moon go around?", "The Earth", ["A star", "A cloud", "A tree"], [0],
+       nil},
+      {@teeth, "What can hurt your teeth?", {"Candy", "🍬"},
+       [{"Apples", "🍎"}, {"Carrots", "🥕"}, {"Milk", "🥛"}], [2], nil},
+      {@firefighters, "What do firefighters ride in?", {"A truck", "🚒"},
+       [{"A boat", "⛵"}, {"A bike", "🚲"}, {"A plane", "✈️"}], [2], nil},
+      {@butterfly, "What comes out of the egg?", {"A caterpillar", "🐛"},
+       [{"A bird", "🐦"}, {"A butterfly", "🦋"}, {"A frog", "🐸"}], [0, 1], nil},
+      {@turtles, "How do turtles move on land?", "Slowly", ["Fast", "By flying", "By hopping"],
+       [0], nil}
     ],
     2 => [
       {@ducks, "What is this text mostly about?", "Ducks", ["Water", "Bugs", "Plants"],
@@ -485,7 +814,23 @@ defmodule Learning.Questions.FirstGradeReading do
       {@cactus, "Why can a cactus live with little rain?", "It keeps water inside",
        ["Birds bring it water", "It lives near the sea", "It has no roots"], [2], nil},
       {@contents, "Which page tells about bee homes?", "8", ["4", "12", "15"], [1], nil},
-      {@contents, "Which page tells what bees eat?", "4", ["8", "12", "15"], [0], nil}
+      {@contents, "Which page tells what bees eat?", "4", ["8", "12", "15"], [0], nil},
+      {@spiders, "How do webs help spiders?", "They catch bugs",
+       ["They keep out rain", "They make noise", "They help them swim"], [2], nil},
+      {@moon, "Where does the moon's light come from?", "The sun",
+       ["The stars", "The Earth", "The sea"], [2], nil},
+      {@teeth, "What is this text mostly about?", "Keeping teeth healthy",
+       ["Eating apples", "Making candy", "Losing a tooth"], [0, 1, 2, 3],
+       "Every sentence tells about keeping your teeth healthy."},
+      {@firefighters, "Why do firefighters wear thick coats?", "To stay safe",
+       ["To run faster", "To look nice", "To carry water"], [1], nil},
+      {@butterfly, "What happens right after the caterpillar eats leaves?",
+       "It makes a hard shell", ["It lays an egg", "It turns into a bird", "It flies away"],
+       [1, 2], nil},
+      {@turtles, "Where do turtles live?", "On land and in water",
+       ["Only on land", "Only in water", "Up in trees"], [1, 2], nil},
+      {@weather, "Which page tells about snow?", "6", ["3", "9", "12"], [1], nil},
+      {@weather, "Which page should you read on a windy day?", "9", ["3", "6", "12"], [2], nil}
     ],
     3 => [
       {@bikes, "What does the author think about bikes?", "Bikes are good for you",
@@ -505,7 +850,31 @@ defmodule Learning.Questions.FirstGradeReading do
       {Map.put(@cactus, :labels, {"🌵", ["sharp spines", "thick stem"]}),
        "What do you learn from the picture, but not the words?", "A cactus has sharp spines",
        ["A cactus grows in the desert", "Birds live in a cactus", "A cactus keeps water inside"],
-       [], "Sharp spines are in the picture's labels, but not in the sentences."}
+       [], "Sharp spines are in the picture's labels, but not in the sentences."},
+      {@moon, "Which would you not see on the moon?", "A tree", ["Rocks", "Dust", "Footprints"],
+       [1], "The text says the moon has no plants, and a tree is a plant."},
+      {@teeth, "Why did the author write this text?", "To teach about healthy teeth",
+       ["To tell a funny story", "To sell candy", "To teach you to cook"], [0, 1, 2, 3],
+       "Every sentence teaches how to take care of your teeth."},
+      {@firefighters, "What does \"thick\" tell you about the coats?", "They are not thin",
+       ["They are not clean", "They are not warm", "They are not big"], [1],
+       "Thick is the opposite of thin."},
+      {@butterfly, "How does the author tell about butterflies?", "In the order things happen",
+       ["By telling a joke", "By asking questions", "By telling what is best"], [0, 1, 2, 3],
+       "The words \"First\", \"Next\", \"Then\" and \"Last\" show the order."},
+      {@recess, "Which sentence tells what the author thinks, not a fact?",
+       "Every school should have more recess!",
+       [
+         "Recess is a time to play.",
+         "Kids can run and climb.",
+         "It helps them learn better in class."
+       ], [3], "\"Should\" tells what someone thinks. Other people might not agree."},
+      {@recess, "What reason does the author give for more recess?", "It helps kids learn",
+       ["It is quiet", "It is short", "It makes lunch longer"], [2], nil},
+      {Map.put(@turtles, :labels, {"🐢", ["hard shell", "short legs"]}),
+       "What does the picture tell you that the words don't?", "Turtles have a hard shell",
+       ["Turtles lay eggs", "Turtles move slowly", "Some turtles live in water"], [],
+       "The hard shell is in the picture's labels, but not in the sentences."}
     ]
   }
 
@@ -528,7 +897,24 @@ defmodule Learning.Questions.FirstGradeReading do
     {[
        %{title: "Dogs", lines: ["Dogs have fur.", "They bark.", "They like to go on walks."]},
        %{title: "Cats", lines: ["Cats have fur.", "They purr.", "They can climb trees."]}
-     ], ["bark"], ["have fur"], ["purr", "climb trees"]}
+     ], ["bark"], ["have fur"], ["purr", "climb trees"]},
+    {[
+       %{title: "Cows", lines: ["Cows live on farms.", "They eat grass.", "They give us milk."]},
+       %{
+         title: "Chickens",
+         lines: ["Chickens live on farms.", "They have wings.", "They lay eggs."]
+       }
+     ], ["eat grass", "give us milk"], ["live on farms"], ["have wings"]},
+    {[
+       %{
+         title: "Trains",
+         lines: ["Trains run on tracks.", "They carry people.", "They are fast."]
+       },
+       %{
+         title: "Planes",
+         lines: ["Planes fly in the sky.", "They carry people.", "They are fast."]
+       }
+     ], ["run on tracks"], ["carry people", "are fast"], ["fly in the sky"]}
   ]
 
   def skills("first"), do: @main_skills ++ @other_skills
@@ -539,10 +925,19 @@ defmodule Learning.Questions.FirstGradeReading do
     round ++ round ++ round ++ @main_skills
   end
 
-  @doc "A question that isn't in `seen`, unless there are none left."
+  @doc """
+  A question that isn't in `seen`, which lists the oldest first. If there are
+  none left, it's the one seen longest ago.
+  """
   def new_question(skill, "first", level, seen) do
-    questions = skill |> bank(level) |> Enum.shuffle()
-    question = Enum.find(questions, hd(questions), &({&1.question, &1.answer} not in seen))
+    last_seen = seen |> Enum.with_index(1) |> Map.new()
+
+    question =
+      skill
+      |> bank(level)
+      |> Enum.shuffle()
+      |> Enum.min_by(&Map.get(last_seen, {&1.question, &1.answer}, 0))
+
     Map.merge(question, %{type: skill, level: level, options: Enum.shuffle(question.options)})
   end
 
