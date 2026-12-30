@@ -27,7 +27,8 @@ defmodule Learning.Questions.FirstGradeReadingTest do
     for {{skill, level}, questions} <- Enum.group_by(all(), fn {s, l, _} -> {s, l} end) do
       keys = Enum.map(questions, fn {_, _, q} -> {q.question, q.answer} end)
       assert keys == Enum.uniq(keys), "#{skill} #{level} repeats a question"
-      assert length(keys) >= 7, "#{skill} #{level} has #{length(keys)}"
+      enough = if skill in ~w(vocabulary sentences stories facts), do: 15, else: 7
+      assert length(keys) >= enough, "#{skill} #{level} has #{length(keys)}"
     end
   end
 
@@ -45,6 +46,15 @@ defmodule Learning.Questions.FirstGradeReadingTest do
       end)
 
     assert length(Enum.uniq(seen)) == 7
+  end
+
+  test "new_question repeats the one seen longest ago when none are left" do
+    [oldest | rest] =
+      for q <- Enum.shuffle(Reading.bank("stories", 1)), do: {q.question, q.answer}
+
+    # The oldest one was also seen most recently, so the next oldest comes back.
+    q = Reading.new_question("stories", "first", 1, [oldest | rest] ++ [oldest])
+    assert {q.question, q.answer} == hd(rest)
   end
 
   test "poems have the number of stanzas in the answer" do
@@ -92,7 +102,7 @@ defmodule Learning.Questions.FirstGradeReadingTest do
         end
       end
 
-    assert length(sorted) == 3
+    assert length(sorted) == 5
   end
 
   test "reading aloud doesn't read what the child should read" do
