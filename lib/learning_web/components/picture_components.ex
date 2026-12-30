@@ -134,6 +134,25 @@ defmodule LearningWeb.PictureComponents do
     """
   end
 
+  def picture(%{picture: {:traded, tens, ones}} = assigns) do
+    assigns = assign(assigns, tens: tens, ones: ones)
+
+    ~H"""
+    <div class="blocks" aria-hidden="true">
+      <div class="block-group">
+        <div class="block-row"><i :for={_ <- 1..@tens} class="block-ten"></i></div>
+        <strong>{@tens * 10}</strong>
+      </div>
+      <div class="block-group">
+        <div class="block-row">
+          <span class="block-ones block-many"><i :for={_ <- 1..@ones} class="block-one"></i></span>
+        </div>
+        <strong>{@ones}</strong>
+      </div>
+    </div>
+    """
+  end
+
   def picture(%{picture: {:coins, _values}} = assigns) do
     ~H"""
     <div class="coins" aria-hidden="true">
@@ -250,6 +269,102 @@ defmodule LearningWeb.PictureComponents do
         class={["pic-part", shaded? && "pic-shaded"]}
       />
     </svg>
+    """
+  end
+
+  # Straight cuts are never equal in a circle, except down the middle.
+  def picture(%{picture: {:uneven_strips, shape, parts}} = assigns) do
+    cuts =
+      case {shape, parts} do
+        {_, 2} -> [0.3]
+        {"circle", _} -> for n <- 1..(parts - 1), do: n / parts
+        {"rectangle", 3} -> [0.2, 0.45]
+        {"rectangle", 4} -> [0.12, 0.45, 0.7]
+      end
+
+    assigns = assign(assigns, shape: shape, cuts: cuts)
+
+    ~H"""
+    <svg
+      class="picture picture-shape"
+      viewBox={if @shape == "circle", do: "0 0 160 120", else: "0 0 160 96"}
+      aria-hidden="true"
+    >
+      <%= if @shape == "circle" do %>
+        <circle cx="80" cy="60" r="52" class="pic-part" />
+        <line
+          :for={cut <- @cuts}
+          x1={28 + cut * 104}
+          y1={60 - half_chord(cut)}
+          x2={28 + cut * 104}
+          y2={60 + half_chord(cut)}
+          class="pic-part"
+        />
+      <% else %>
+        <rect x="8" y="12" width="144" height="72" class="pic-part" />
+        <line
+          :for={cut <- @cuts}
+          x1={8 + cut * 144}
+          y1="12"
+          x2={8 + cut * 144}
+          y2="84"
+          class="pic-part"
+        />
+      <% end %>
+    </svg>
+    """
+  end
+
+  def picture(%{picture: {:uneven_slices, parts}} = assigns) do
+    sizes = %{2 => [110, 250], 3 => [70, 110, 180], 4 => [40, 130, 70, 120]}[parts]
+    starts = Enum.scan([0 | sizes], &+/2)
+
+    assigns =
+      assign(assigns, slices: starts |> Enum.zip(sizes) |> Enum.map(fn {a, b} -> slice(a, b) end))
+
+    ~H"""
+    <svg class="picture picture-shape" viewBox="0 0 160 120" aria-hidden="true">
+      <path :for={d <- @slices} d={d} class="pic-part" />
+    </svg>
+    """
+  end
+
+  # The pieces and the shape they make are drawn to the same scale.
+  def picture(%{picture: {:pieces, name}} = assigns) do
+    piece = piece(name)
+    width = piece |> Enum.map(&elem(&1, 0)) |> Enum.max()
+
+    assigns =
+      assign(assigns,
+        shapes: [piece, Enum.map(piece, fn {x, y} -> {x + width + 0.5, y} end)],
+        width: width * 2 + 0.5
+      )
+
+    ~H"""
+    <.to_scale width={@width} shapes={@shapes} />
+    """
+  end
+
+  def picture(%{picture: {:made, shape, pieces}} = assigns) do
+    {outline, width} =
+      case shape do
+        "rectangle" -> {[{0, 0}, {4, 0}, {4, 2}, {0, 2}], 4}
+        "square" -> {[{0, 0}, {2, 0}, {2, 2}, {0, 2}], 2}
+        "triangle" -> {[{0, 2}, {2, 0}, {4, 2}], 4}
+      end
+
+    join =
+      case {shape, pieces} do
+        {_, nil} -> nil
+        {"rectangle", "2 long triangles"} -> {0, 0, 4, 2}
+        {"square", _} -> {0, 0, 2, 2}
+        _ -> {2, 0, 2, 2}
+      end
+
+    assigns = assign(assigns, shapes: [outline], width: width, join: join)
+
+    ~H"""
+    <.to_scale width={@width} shapes={@shapes} join={@join} />
     """
   end
 
@@ -442,6 +557,42 @@ defmodule LearningWeb.PictureComponents do
     """
   end
 
+  attr :width, :any, required: true
+  attr :shapes, :list, required: true
+  attr :join, :any, default: nil
+
+  defp to_scale(assigns) do
+    ~H"""
+    <svg
+      class="to-scale"
+      style={"--units: #{@width + 0.2}"}
+      viewBox={"-0.1 -0.1 #{@width + 0.2} 2.2"}
+      aria-hidden="true"
+    >
+      <polygon
+        :for={shape <- @shapes}
+        points={Enum.map_join(shape, " ", fn {x, y} -> "#{x},#{y}" end)}
+      />
+      <line
+        :if={@join}
+        x1={elem(@join, 0)}
+        y1={elem(@join, 1)}
+        x2={elem(@join, 2)}
+        y2={elem(@join, 3)}
+      />
+    </svg>
+    """
+  end
+
+  defp piece("2 small triangles"), do: [{0, 0}, {0, 2}, {2, 2}]
+  defp piece("2 long triangles"), do: [{0, 0}, {0, 2}, {4, 2}]
+  defp piece("2 pointy triangles"), do: [{0, 2}, {1, 0}, {2, 2}]
+  defp piece("2 squares"), do: [{0, 0}, {2, 0}, {2, 2}, {0, 2}]
+  defp piece("2 wide rectangles"), do: [{0, 0}, {3, 0}, {3, 2}, {0, 2}]
+
+  # Half the height of a circle at a cut, from 0 at the left to 1 at the right
+  defp half_chord(cut), do: Float.round(52 * :math.sqrt(1 - (2 * cut - 1) ** 2), 2)
+
   attr :ticks, :list, required: true
   attr :labels, :list, required: true
 
@@ -482,7 +633,7 @@ defmodule LearningWeb.PictureComponents do
          Float.round(60 - 52 * :math.cos(radians), 2)}
       end
 
-    "M 80 60 L #{x1} #{y1} A 52 52 0 0 1 #{x2} #{y2} Z"
+    "M 80 60 L #{x1} #{y1} A 52 52 0 #{if size > 180, do: 1, else: 0} 1 #{x2} #{y2} Z"
   end
 
   defp corners("pentagon"), do: regular(5, 0)

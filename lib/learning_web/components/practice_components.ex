@@ -26,6 +26,7 @@ defmodule LearningWeb.PracticeComponents do
     "mixed_up_coins" => "mixed up what coins are worth",
     "counted_coins" => "counted the coins, not their value",
     "mixed_up_parts" => "mixed up halves, thirds and fourths",
+    "uneven_parts" => "picked parts that aren't equal",
     "half_perimeter" => "didn't add all 4 sides",
     "wrong_row" => "read the wrong row of a chart",
     "skipped_step" => "stopped after the first step"

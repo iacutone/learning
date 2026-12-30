@@ -84,6 +84,15 @@ defmodule Learning.Questions.Math do
      "🌳"}
   ]
 
+  # {shape, the pieces that make it, pieces that don't}
+  @made_from [
+    {"rectangle", "2 long triangles",
+     ["2 small triangles", "2 pointy triangles", "2 wide rectangles"]},
+    {"rectangle", "2 squares", ["2 small triangles", "2 pointy triangles", "2 wide rectangles"]},
+    {"square", "2 small triangles", ["2 long triangles", "2 pointy triangles", "2 squares"]},
+    {"triangle", "2 small triangles", ["2 long triangles", "2 pointy triangles", "2 squares"]}
+  ]
+
   @doc "All skills for a grade."
   def skills(grade), do: Map.fetch!(@main_skills, grade) ++ Map.fetch!(@other_skills, grade)
 
@@ -91,7 +100,11 @@ defmodule Learning.Questions.Math do
   def check_plan(grade),
     do: skills(grade) ++ skills(grade) ++ @main_skills[grade] ++ @main_skills[grade]
 
-  @doc "Returns `count` different questions across a grade's skills."
+  @doc """
+  Returns `count` different questions across a grade's skills, for the game.
+
+  The game can't show pick-all questions or pictures as answers.
+  """
   def practice_set(grade, count) do
     skills = grade |> skills() |> Enum.shuffle()
 
@@ -100,7 +113,10 @@ defmodule Learning.Questions.Math do
     |> Enum.take(count)
     |> Enum.reduce([], fn skill, questions ->
       [
-        new_question(skill, grade, Enum.random(1..3), Enum.map(questions, &key/1))
+        skill
+        |> samples(grade, Enum.random(1..3))
+        |> Enum.reject(&(&1[:multiple] || &1[:option_pictures]))
+        |> unseen(Enum.map(questions, &key/1))
         | questions
       ]
     end)
@@ -109,8 +125,35 @@ defmodule Learning.Questions.Math do
 
   @doc "Generates a question that isn't in `seen`, unless there are none left."
   def new_question(skill, grade, level, seen) do
-    questions = Enum.map(1..40, fn _ -> generate(skill, grade, level) end)
-    Enum.find(questions, hd(questions), &(key(&1) not in seen))
+    skill |> samples(grade, level) |> unseen(seen)
+  end
+
+  defp samples(skill, grade, level), do: for(_ <- 1..40, do: generate(skill, grade, level))
+  defp unseen(questions, seen), do: Enum.find(questions, hd(questions), &(key(&1) not in seen))
+
+  @doc "Joins the answers to a pick-all question, the same way whatever order they're picked in."
+  def join_answers(picks) do
+    {last, rest} = picks |> Enum.sort() |> List.pop_at(-1)
+    if rest == [], do: last, else: "#{Enum.join(rest, ", ")} and #{last}"
+  end
+
+  @doc "The options to pick for a question's answer. There's only one unless it's pick-all."
+  def right_answers(%{multiple: true} = question),
+    do: String.split(question.answer, [", ", " and "])
+
+  def right_answers(question), do: [question.answer]
+
+  @doc "Every answer a child could give. Pick-all questions need at least two picks."
+  def possible_answers(%{multiple: true, options: options}),
+    do: for(picks <- subsets(options), length(picks) >= 2, do: join_answers(picks))
+
+  def possible_answers(%{options: options}), do: options
+
+  defp subsets([]), do: [[]]
+
+  defp subsets([first | rest]) do
+    rest = subsets(rest)
+    rest ++ Enum.map(rest, &[first | &1])
   end
 
   @doc "Identifies a question. Clock questions share their wording, so the answer counts too."
@@ -285,25 +328,33 @@ defmodule Learning.Questions.Math do
 
   defp build("addition", "kindergarten", 3) do
     sum = Enum.random(5..10)
-    missing_addend(Enum.random(1..(sum - 1)), sum, [])
+
+    if Enum.random([true, false]),
+      do: ways_to_make(min(sum, 9), 1..9),
+      else: missing_addend(Enum.random(1..(sum - 1)), sum, [])
   end
 
   defp build("addition", "first", 1), do: small_sum(6..10)
 
   defp build("addition", "first", 2) do
-    if Enum.random(1..3) == 1 do
-      [a, b, c] = for _ <- 1..3, do: Enum.random(2..6)
+    case Enum.random([:two, :three, :ways]) do
+      :two ->
+        {a, b} = pair_over_ten()
+        add(a, b, near(a + b), "Make 10 first, then add what is left.")
 
-      numbers(
-        "What is #{a} + #{b} + #{c}?",
-        a + b + c,
-        [{a + b, "skipped_step"} | near(a + b + c)],
-        "Add two of the numbers first, then add the last one."
-      )
-      |> explain(Explain.three(a, b, c))
-    else
-      {a, b} = pair_over_ten()
-      add(a, b, near(a + b), "Make 10 first, then add what is left.")
+      :three ->
+        [a, b, c] = for _ <- 1..3, do: Enum.random(2..6)
+
+        numbers(
+          "What is #{a} + #{b} + #{c}?",
+          a + b + c,
+          [{a + b, "skipped_step"} | near(a + b + c)],
+          "Add two of the numbers first, then add the last one."
+        )
+        |> explain(Explain.three(a, b, c))
+
+      :ways ->
+        ways_to_make(Enum.random(11..15), 2..9)
     end
   end
 
@@ -455,7 +506,7 @@ defmodule Learning.Questions.Math do
 
     if Enum.random([true, false]),
       do: balance(a, b, Enum.random(Enum.to_list(11..(a + b - 5)) -- [a, b])),
-      else: true_equation(a, b)
+      else: true_or_false(&pair_with_carry/0)
   end
 
   defp build("missing_numbers", _grade, 1) do
@@ -470,16 +521,19 @@ defmodule Learning.Questions.Math do
   defp build("missing_numbers", _grade, 2) do
     {a, b} = pair_over_ten()
 
-    case Enum.random([:add, :first, :subtract]) do
+    case Enum.random([:add, :first, :subtract, :restate]) do
       :add ->
         missing_addend(a, a + b, [])
 
       :subtract ->
         missing_subtrahend(a + b, a, [])
 
+      :restate ->
+        restate(a + b, a)
+
       :first ->
         numbers(
-          "__ + #{a} = #{a + b}",
+          "? + #{a} = #{a + b}",
           b,
           [{a + a + b, "wrong_operation"} | near(b)],
           "Count up from #{a} to #{a + b}."
@@ -493,7 +547,7 @@ defmodule Learning.Questions.Math do
 
     if Enum.random([true, false]),
       do: balance(a, b, Enum.random(Enum.to_list(2..9) -- [a, b])),
-      else: true_equation(a, b)
+      else: true_or_false(&pair_over_ten/0)
   end
 
   # Place value
@@ -507,7 +561,7 @@ defmodule Learning.Questions.Math do
       case level do
         1 -> {"What number is 10 and #{ones} more?", n, [{ones, nil}, {ones * 10, "wrong_place"}]}
         2 -> {"#{n} is 10 and how many more?", ones, [{n, nil}, {1, nil}]}
-        3 -> {"#{n} = 10 + __", ones, [{n + 10, "wrong_operation"}, {n, nil}]}
+        3 -> {"#{n} = 10 + ?", ones, [{n + 10, "wrong_operation"}, {n, nil}]}
       end
 
     text
@@ -553,26 +607,7 @@ defmodule Learning.Questions.Math do
   end
 
   defp build("place_value", "first", 3) do
-    n = Enum.random(21..79)
-    {word, step} = Enum.random([{"more", 10}, {"less", -10}])
-
-    numbers(
-      "What is 10 #{word} than #{n}?",
-      n + step,
-      [
-        {n + div(step, 10), "wrong_place"},
-        {n - step, "wrong_direction"},
-        {n - div(step, 10), "wrong_place"}
-      ],
-      "Only the tens digit changes."
-    )
-    |> explain(
-      Explain.blocks(
-        "#{n} has #{count(div(n, 10), "ten")}. Ten #{word} means #{count(div(n + step, 10), "ten")}. " <>
-          "The ones stay the same: #{n + step}.",
-        [n + step]
-      )
-    )
+    if Enum.random([true, false]), do: another_way(), else: ten_more_or_less()
   end
 
   defp build("place_value", "second", 1) do
@@ -596,10 +631,11 @@ defmodule Learning.Questions.Math do
   end
 
   defp build("place_value", "second", 2) do
-    case Enum.random([:words, :expanded, :round]) do
+    case Enum.random([:words, :expanded, :round, :another_way]) do
       :words -> hundreds_tens_ones()
       :expanded -> expanded_form()
       :round -> round_to_ten()
+      :another_way -> hundreds_as_tens()
     end
   end
 
@@ -931,24 +967,7 @@ defmodule Learning.Questions.Math do
   end
 
   defp build("fractions", grade, 2) do
-    shape = Enum.random(~w(circle rectangle))
-    {parts, name, word} = Enum.random(fractions(grade))
-
-    question =
-      if Enum.random([true, false]),
-        do:
-          "How much of this #{shape} is shaded?"
-          |> fraction(name)
-          |> Map.put(:picture, {:parts, shape, parts, 1}),
-        else:
-          numbers(
-            "How many #{word} make one whole #{shape}?",
-            parts,
-            other_parts(parts) ++ [{1, nil}, {parts + 1, nil}],
-            "Halves are 2 equal parts, thirds are 3, and fourths are 4."
-          )
-
-    explain(question, Explain.parts(shape, parts))
+    if Enum.random([true, false]), do: which_shows(grade), else: name_or_count(grade)
   end
 
   defp build("fractions", grade, 3) do
@@ -1081,12 +1100,19 @@ defmodule Learning.Questions.Math do
   # Shapes
 
   defp build("shapes", "kindergarten", level) do
-    if level == 1 and Enum.random([true, false]),
-      do: shape_question(Explain.kindergarten_shapes()),
-      else: from_bank(@shapes[level], "Picture the shape and count carefully.")
+    cond do
+      level == 1 and Enum.random([true, false]) -> shape_question(Explain.kindergarten_shapes())
+      level == 3 and Enum.random([true, false]) -> made_from()
+      true -> from_bank(@shapes[level], "Picture the shape and count carefully.")
+    end
   end
 
-  defp build("shapes", "first", level), do: shape_question(Explain.first_grade_shapes(level))
+  defp build("shapes", "first", level) do
+    if level == 3 and Enum.random([true, false]),
+      do: made_from(),
+      else: shape_question(Explain.first_grade_shapes(level))
+  end
+
   defp build("shapes", "second", level), do: shape_question(Explain.second_grade_shapes(level))
 
   # Shared question shapes
@@ -1163,7 +1189,7 @@ defmodule Learning.Questions.Math do
     total = a + b
 
     numbers(
-      "#{a} + #{b} = #{c} + __",
+      "#{a} + #{b} = #{c} + ?",
       total - c,
       [{total, "skipped_step"}, {total + c, "wrong_operation"} | near(total - c)],
       "Both sides must make the same number."
@@ -1185,6 +1211,187 @@ defmodule Learning.Questions.Math do
       "Work out both sides. They must be the same."
     )
     |> explain(Explain.true_sum(a, b))
+  end
+
+  # "All" could be two or three, so children have to check every answer.
+  defp ways_to_make(total, range) do
+    pairs = fn sum -> for a <- range, b <- range, a >= b, a + b == sum, do: {a, b} end
+    ways = pairs.(total)
+    right = Enum.take_random(ways, Enum.random(2..min(3, length(ways))))
+    wrong = Enum.take_random(pairs.(total + 1) ++ pairs.(total - 1), 4 - length(right))
+    names = &Enum.map(&1, fn {a, b} -> "#{a} + #{b}" end)
+
+    "Pick all the ways to make #{total}."
+    |> pick_all(
+      names.(right),
+      names.(wrong),
+      "Add each pair. There's more than one right answer."
+    )
+    |> explain(Explain.ways(right, join_answers(names.(right))))
+  end
+
+  defp restate(total, a) do
+    right = ["#{a} + ? = #{total}", "? + #{a} = #{total}"]
+
+    "Pick all the addition facts that match #{total} - #{a} = ?"
+    |> pick_all(
+      right,
+      ["#{total} + #{a} = ?", "#{total} + ? = #{a}"],
+      "You start with #{total}, so #{total} is the total."
+    )
+    |> explain(Explain.restate(total, a, join_answers(right)))
+  end
+
+  defp true_or_false(pair) do
+    {a, b} = pair.()
+    if Enum.random([true, false]), do: true_equation(a, b), else: false_equation(pair)
+  end
+
+  # The false one is written like one of the true ones, so its shape gives nothing away.
+  defp false_equation(pair) do
+    [{a, b}, {c, d}, {e, f}, {g, h}] = for _ <- 1..4, do: pair.()
+    claimed = a + b + Enum.random([1, -1])
+    answer = Enum.random(["#{a} + #{b} = #{claimed}", "#{claimed} = #{a} + #{b}"])
+
+    choices(
+      "Which equation is false?",
+      answer,
+      [
+        {"#{c} + #{d} = #{c + d}", nil},
+        {"#{e} + #{f} = #{e + 1} + #{f - 1}", nil},
+        {"#{g + h} = #{g} + #{h}", nil}
+      ],
+      "Work out both sides. Look for the one where they don't match."
+    )
+    |> explain(Explain.false_sum(a, b, answer))
+  end
+
+  # Trades a ten for ten ones, such as 34 as 2 tens and 14 ones
+  defp another_way do
+    [tens, ones] = Enum.take_random(1..9, 2)
+    tens = max(tens, 2)
+    ones = if ones == tens, do: 1, else: ones
+    way = fn tens, ones -> "#{count(tens, "ten")} and #{count(ones, "one")}" end
+    answer = way.(tens - 1, ones + 10)
+
+    choices(
+      "One way to show #{tens * 10 + ones} is #{way.(tens, ones)}. Which is another way?",
+      answer,
+      [
+        {way.(ones, tens), "wrong_place"},
+        {way.(tens * 10, ones), "wrong_place"},
+        {way.(tens, 0), nil}
+      ],
+      "Trade 1 ten for 10 ones."
+    )
+    |> explain(Explain.trade(tens, ones, answer))
+  end
+
+  defp hundreds_as_tens do
+    [a, b, c] = Enum.take_random(1..9, 3)
+    ones = count(c, "one")
+    answer = "#{a * 10 + b} tens and #{ones}"
+
+    choices(
+      "One way to show #{digits(a, b, c)} is #{count(a, "hundred")}, #{count(b, "ten")} and #{ones}. " <>
+        "Which is another way?",
+      answer,
+      [
+        {"#{count(a, "ten")} and #{b * 10 + c} ones", "wrong_place"},
+        {"#{a * 10 + b} hundreds and #{ones}", "wrong_place"},
+        {"#{b * 10 + a} tens and #{ones}", "wrong_place"}
+      ],
+      "1 hundred is the same as 10 tens."
+    )
+    |> explain(
+      Explain.blocks(
+        "Each hundred is 10 tens, so #{count(a, "hundred")} and #{count(b, "ten")} make " <>
+          "#{a * 10 + b} tens. That's #{answer}.",
+        [digits(a, b, c)]
+      )
+    )
+  end
+
+  defp name_or_count(grade) do
+    shape = Enum.random(~w(circle rectangle))
+    {parts, name, word} = Enum.random(fractions(grade))
+
+    question =
+      if Enum.random([true, false]),
+        do:
+          "How much of this #{shape} is shaded?"
+          |> fraction(name)
+          |> Map.put(:picture, {:parts, shape, parts, 1}),
+        else:
+          numbers(
+            "How many #{word} make one whole #{shape}?",
+            parts,
+            other_parts(parts) ++ [{1, nil}, {parts + 1, nil}],
+            "Halves are 2 equal parts, thirds are 3, and fourths are 4."
+          )
+
+    explain(question, Explain.parts(shape, parts))
+  end
+
+  # Only one picture has the right number of equal parts.
+  defp which_shows(grade) do
+    shape = Enum.random(~w(circle rectangle))
+    {parts, _, word} = Enum.random(fractions(grade))
+    equal = &{"#{&1} equal parts", {:parts, shape, &1, 0}}
+    others = [2, 3, 4, 6] |> List.delete(parts) |> Enum.shuffle() |> Enum.map(equal)
+
+    uneven =
+      [{"#{parts} strips that aren't equal", {:uneven_strips, shape, parts}}] ++
+        if shape == "circle",
+          do: [{"#{parts} slices that aren't equal", {:uneven_slices, parts}}],
+          else: []
+
+    wrong = Enum.take(uneven ++ others, 3)
+    {answer, picture} = equal.(parts)
+
+    "Which #{shape} shows #{word}?"
+    |> choices(
+      answer,
+      Enum.map(wrong, fn {name, _} ->
+        {name, if(name =~ "equal parts", do: "mixed_up_parts", else: "uneven_parts")}
+      end),
+      "Look for #{parts} parts that are all the same size."
+    )
+    |> Map.put(:option_pictures, Map.new([{answer, picture} | wrong]))
+    |> explain(Explain.parts(shape, parts))
+  end
+
+  defp made_from do
+    {shape, pieces, wrong} = Enum.random(@made_from)
+
+    "This #{shape} is made from two smaller shapes. Which two?"
+    |> choices(pieces, Enum.map(wrong, &{&1, nil}), "Picture sliding the two shapes together.")
+    |> Map.put(:picture, {:made, shape, nil})
+    |> Map.put(:option_pictures, Map.new([pieces | wrong], &{&1, {:pieces, &1}}))
+    |> explain(Explain.made_from(shape, pieces))
+  end
+
+  defp ten_more_or_less do
+    n = Enum.random(21..79)
+    {word, step} = Enum.random([{"more", 10}, {"less", -10}])
+
+    numbers(
+      "What is 10 #{word} than #{n}?",
+      n + step,
+      [
+        {n + div(step, 10), "wrong_place"},
+        {n - step, "wrong_direction"},
+        {n - div(step, 10), "wrong_place"}
+      ],
+      "Only the tens digit changes."
+    )
+    |> explain(
+      Explain.blocks(
+        "#{n} has #{count(div(n, 10), "ten")}. Ten #{word} means #{count(div(n + step, 10), "ten")}. " <>
+          "The ones stay the same: #{n + step}.",
+        [n + step]
+      )
+    )
   end
 
   defp hundreds_tens_ones do
@@ -1319,6 +1526,7 @@ defmodule Learning.Questions.Math do
       ),
       "The pencils start at the same place. Look at where they end."
     )
+    |> Map.update!(:options, &Enum.sort/1)
     |> Map.put(:picture, {:pencils, rows, nil})
     |> explain(Explain.pencils(rows, answer, word))
   end
@@ -1407,7 +1615,7 @@ defmodule Learning.Questions.Math do
 
   defp missing_addend(a, sum, wrong) do
     numbers(
-      "#{a} + __ = #{sum}",
+      "#{a} + ? = #{sum}",
       sum - a,
       wrong ++ [{a + sum, "wrong_operation"} | near(sum - a)],
       "Count up from #{a} to #{sum}."
@@ -1417,7 +1625,7 @@ defmodule Learning.Questions.Math do
 
   defp missing_subtrahend(a, left, wrong) do
     numbers(
-      "#{a} - __ = #{left}",
+      "#{a} - ? = #{left}",
       a - left,
       wrong ++ [{a + left, "wrong_operation"} | near(a - left)],
       "Count up from #{left} to #{a}."
@@ -1651,6 +1859,17 @@ defmodule Learning.Questions.Math do
       options: Enum.shuffle([answer | Enum.map(wrong, &elem(&1, 0))]),
       hint: hint,
       mistakes: for({option, mistake} <- wrong, mistake, into: %{}, do: {option, mistake})
+    }
+  end
+
+  defp pick_all(text, right, wrong, hint) do
+    %{
+      question: text,
+      multiple: true,
+      answer: join_answers(right),
+      options: Enum.shuffle(right ++ wrong),
+      hint: hint,
+      mistakes: %{}
     }
   end
 

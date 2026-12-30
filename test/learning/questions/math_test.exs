@@ -20,7 +20,7 @@ defmodule Learning.Questions.MathTest do
 
       assert length(q.options) == expected, inspect(q)
       assert Enum.uniq(q.options) == q.options, inspect(q)
-      assert Enum.count(q.options, &(&1 == q.answer)) == 1, inspect(q)
+      assert Enum.count(Math.possible_answers(q), &(&1 == q.answer)) == 1, inspect(q)
       assert q.hint != ""
       refute Map.has_key?(q.mistakes, q.answer)
       assert Enum.all?(Map.keys(q.mistakes), &(&1 in q.options))
@@ -51,8 +51,12 @@ defmodule Learning.Questions.MathTest do
   test "addition and subtraction stay within the grade's range" do
     limits = %{"kindergarten" => 10, "first" => 98, "second" => 999}
 
-    for {grade, limit} <- limits, skill <- ~w(addition subtraction), level <- 1..3, _ <- 1..200 do
-      q = Math.generate(skill, grade, level)
+    for {grade, limit} <- limits,
+        skill <- ~w(addition subtraction),
+        level <- 1..3,
+        _ <- 1..200,
+        q = Math.generate(skill, grade, level),
+        !q[:multiple] do
       assert Enum.all?(ints(q.question), &(&1 <= limit)), inspect(q)
       assert String.to_integer(q.answer) in 0..limit, inspect(q)
     end
@@ -80,6 +84,7 @@ defmodule Learning.Questions.MathTest do
       set = Math.practice_set(grade, 10)
       assert length(set) == 10
 
+      refute Enum.any?(set, &(&1[:multiple] || &1[:option_pictures]))
       assert set |> Enum.uniq_by(&Math.key/1) |> length() == 10
     end
   end
@@ -118,6 +123,12 @@ defmodule Learning.Questions.MathTest do
       q = Math.generate("fractions", grade, level)
 
       case q do
+        %{option_pictures: pictures} ->
+          {parts, _} = Integer.parse(q.answer)
+          word = %{2 => "halves", 3 => "thirds", 4 => "fourths"}[parts]
+          assert q.question =~ word
+          assert [q.answer] == for({option, {:parts, _, ^parts, 0}} <- pictures, do: option)
+
         %{picture: {:parts, shape, parts, _}} ->
           assert q.question =~ shape
           assert q.answer in [names[parts], to_string(parts)], inspect(q)
@@ -142,6 +153,35 @@ defmodule Learning.Questions.MathTest do
 
   defp solve(%{type: type}) when type in ~w(shapes fractions), do: nil
 
+  defp solve(%{question: "Pick all the ways to make " <> rest} = q) do
+    [n] = ints(rest)
+    pick_all(q, &(total(&1) == n))
+  end
+
+  defp solve(%{question: "Pick all the addition facts" <> rest} = q) do
+    [total, a] = ints(rest)
+    pick_all(q, &(&1 |> String.replace("?", to_string(total - a)) |> true?()))
+  end
+
+  defp solve(%{question: "Which equation is false?"} = q) do
+    assert [answer] = Enum.reject(q.options, &true?/1)
+    answer
+  end
+
+  defp solve(%{question: "One way to show " <> rest} = q) do
+    values = %{"hundred" => 100, "ten" => 10, "one" => 1}
+
+    value = fn option ->
+      for [_, n, place] <- Regex.scan(~r/(\d+) (hundred|ten|one)/, option), reduce: 0 do
+        sum -> sum + String.to_integer(n) * values[place]
+      end
+    end
+
+    assert [answer] = Enum.filter(q.options, &(value.(&1) == hd(ints(rest))))
+    refute rest =~ answer
+    answer
+  end
+
   defp solve(%{type: "measurement", picture: {:cubes, n, false}}), do: to_string(n)
   defp solve(%{type: "measurement", level: 2}), do: nil
 
@@ -161,7 +201,7 @@ defmodule Learning.Questions.MathTest do
           Enum.find(options, &true?/1)
 
         type == "missing_numbers" ->
-          Enum.find(options, &(text |> String.replace("__", &1) |> true?()))
+          Enum.find(options, &(text |> String.replace(~r/(^|(?<= ))\?/, &1) |> true?()))
 
         type == "length" and text =~ "ribbon" ->
           hd(n) - List.last(n)
@@ -179,7 +219,7 @@ defmodule Learning.Questions.MathTest do
         type == "place_value" and text =~ "10 and" ->
           Enum.sum(n)
 
-        type == "place_value" and text =~ "10 + __" ->
+        type == "place_value" and text =~ "10 + ?" ->
           hd(n) - 10
 
         type == "place_value" and text =~ "+" ->
@@ -292,6 +332,12 @@ defmodule Learning.Questions.MathTest do
       end
 
     to_string(result)
+  end
+
+  defp pick_all(q, right?) do
+    right = Enum.filter(q.options, right?)
+    assert length(right) in 2..3
+    Math.join_answers(right)
   end
 
   # Whether an equation such as "8 + 3 = 5 + 6" is true

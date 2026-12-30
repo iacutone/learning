@@ -5,6 +5,7 @@ defmodule LearningWeb.CheckLiveTest do
   import Learning.AccountsFixtures
 
   alias Learning.Practice
+  alias Learning.Questions.Math
 
   defp start(conn, grade \\ "2nd Grade") do
     {:ok, view, _html} = live(conn, ~p"/check")
@@ -24,14 +25,30 @@ defmodule LearningWeb.CheckLiveTest do
     )
   end
 
+  # Taps an answer, or taps each part of a pick-all answer and then Done
+  defp answer(view, question, answer) do
+    for option <- Math.right_answers(%{question | answer: answer}) do
+      view |> element(~s|button[phx-value-answer="#{option}"]|) |> render_click()
+    end
+
+    if question[:multiple], do: view |> element("button", "Done") |> render_click()
+  end
+
+  # A first grade check whose first question is a pick-all one
+  defp pick_all_check do
+    session = Practice.start_check("first", nil)
+    question = Practice.next_question(session)
+    if question[:multiple], do: {session, question}, else: pick_all_check()
+  end
+
   test "a guest can take the check and see results", %{conn: conn} do
     {view, id} = start(conn)
 
     for n <- 1..Practice.check_length("second") do
       assert render(view) =~ ~r/Question\s+#{n}\s+of/
       question = id |> Practice.get_session(nil) |> Practice.next_question()
-      wrong = Enum.find(question.options, &(&1 != question.answer))
-      view |> element(~s|button[phx-value-answer="#{wrong}"]|) |> render_click()
+      wrong = Enum.find(Math.possible_answers(question), &(&1 != question.answer))
+      answer(view, question, wrong)
     end
 
     assert_redirect(view, ~p"/check/#{id}/results")
@@ -71,6 +88,53 @@ defmodule LearningWeb.CheckLiveTest do
     assert Jason.decode!(say) == Learning.Speech.question(question)
   end
 
+  test "pick-all questions need at least two picks and can be changed", %{conn: conn} do
+    {session, question} = pick_all_check()
+    {:ok, view, _html} = live(conn, ~p"/check/#{session.id}")
+    [first, second | _] = Math.right_answers(question)
+    wrong = Enum.find(question.options, &(&1 not in Math.right_answers(question)))
+    tap = &(view |> element(~s|button[phx-value-answer="#{&1}"]|) |> render_click())
+
+    tap.(first)
+    assert has_element?(view, "button[disabled]", "Done")
+    render_click(view, "submit_picks")
+    assert Practice.get_session(session.id, nil).answers == []
+
+    tap.(wrong)
+    assert has_element?(view, ".answer-picked[aria-pressed=true]", wrong)
+    tap.(wrong)
+    refute has_element?(view, ".answer-picked", wrong)
+
+    tap.(second)
+    for option <- Math.right_answers(question) -- [first, second], do: tap.(option)
+    view |> element("button", "Done") |> render_click()
+
+    assert [%{correct: true}] = Practice.get_session(session.id, nil).answers
+    refute has_element?(view, ".answer-picked")
+  end
+
+  test "pictures can be answers" do
+    question =
+      fn -> Math.generate("fractions", "first", 2) end
+      |> Stream.repeatedly()
+      |> Enum.find(& &1[:option_pictures])
+      |> Map.put(:position, 1)
+
+    html =
+      render_component(&LearningWeb.AnswerComponents.answers/1,
+        question: question,
+        picks: [],
+        inner_block: []
+      )
+
+    assert html
+           |> LazyHTML.from_fragment()
+           |> LazyHTML.query(".answer-picture svg")
+           |> Enum.count() == 4
+
+    assert html =~ ~s|aria-label="#{question.answer}"|
+  end
+
   test "picks up where it left off", %{conn: conn} do
     {view, id} = start(conn)
     view |> element("button.answer-red") |> render_click()
@@ -80,8 +144,13 @@ defmodule LearningWeb.CheckLiveTest do
   end
 
   test "shows a clock for time questions", %{conn: conn} do
-    {view, _id} = start(conn, "1st Grade")
-    for _ <- 1..7, do: view |> element("button.answer-red") |> render_click()
+    {view, id} = start(conn, "1st Grade")
+
+    for _ <- 1..7 do
+      question = id |> Practice.get_session(nil) |> Practice.next_question()
+      answer(view, question, question.answer)
+    end
+
     assert has_element?(view, "svg.clock")
   end
 

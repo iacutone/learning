@@ -17,6 +17,9 @@ defmodule Learning.Questions.Explain do
     * `{:objects, emoji, count, numbered}`, `{:line_up, emojis, marked_index}`
     * `{:cubes, count, numbered}`, `{:perimeter, long, short}`
     * `{:groups, emoji, groups, size}`, `{:pairs, count}`, `{:symmetry, shape}`
+    * `{:uneven_strips, shape, parts}`, `{:uneven_slices, parts}` - parts that aren't equal
+    * `{:pieces, name}`, `{:made, shape, pieces}` - two shapes, and what they make
+    * `{:traded, tens, ones}` - tens and ones blocks, with more than 9 ones
     * `{:plain_shape, name}` - a shape without its corners marked
     * `{:coins, values}`, `{:clock, hour, minute}`, `{:shape, name}`, `{:emoji, text}`
   """
@@ -217,6 +220,31 @@ defmodule Learning.Questions.Explain do
     %{text: text, picture: picture} = sum(a, b)
     new("#{text} So #{a} + #{b} = #{a + b}.", picture)
   end
+
+  def false_sum(a, b, equation) do
+    %{picture: picture} = sum(a, b)
+    new("#{a} + #{b} is #{a + b}, so #{equation} is false.", picture)
+  end
+
+  def ways([{a, b} | _] = pairs, answer) do
+    %{picture: picture} = sum(a, b)
+    new("#{answer} #{if length(pairs) == 2, do: "both", else: "all"} make #{a + b}.", picture)
+  end
+
+  def restate(total, a, answer) do
+    %{picture: picture} = count_up(a, total)
+    new("#{total} is the total, so it goes after the equals sign: #{answer}.", picture)
+  end
+
+  def trade(tens, ones, answer) do
+    new(
+      "Trade 1 ten for 10 ones. #{answer} still make #{tens * 10 + ones}.",
+      {:traded, tens - 1, ones + 10}
+    )
+  end
+
+  def made_from(shape, pieces),
+    do: new("Put #{pieces} together like this to make the #{shape}.", {:made, shape, pieces})
 
   def pencils(rows, answer, word) do
     side = if word == "longest", do: "furthest", else: "least far"
