@@ -1,3 +1,12 @@
+/* Served from here, so a slow font server can't hold up a question. Text shows
+   in the device's own font until it loads. */
+@font-face {
+  font-family: 'Nunito';
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("/fonts/nunito-latin.woff2") format("woff2");
+}
+
 /* Milo's Learning Adventure - Main Styles */
 
 /* Reset & Base */
@@ -640,7 +649,7 @@ header p, .header p {
 .season-table th, .season-table td { padding: 10px 8px; text-align: left; border-bottom: 1px solid #EEE; }
 .season-scroll { overflow-x: auto; }
 
-button, .btn { touch-action: manipulation; }
+button, .btn { touch-action: manipulation; font-family: inherit; }
 .hint-btn { min-height: 44px; font-size: 1rem; }
 
 .coin-named { width: 66px; height: 66px; font-size: 0.8rem; }
