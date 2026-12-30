@@ -1,3 +1,12 @@
+/* Served from here, so a slow font server can't hold up a question. Text shows
+   in the device's own font until it loads. */
+@font-face {
+  font-family: 'Nunito';
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("/fonts/nunito-latin.woff2") format("woff2");
+}
+
 /* Milo's Learning Adventure - Main Styles */
 
 /* Reset & Base */
@@ -139,6 +148,7 @@ body {
 }
 .answer-picture { flex: 1; padding: 6px; border-radius: 12px; background: white; }
 .answer-picture .picture { width: 110px; margin: 0 auto; }
+.answer-picture .picture-emoji { font-size: 3rem; text-align: center; }
 .answer-picture .to-scale { margin: 6px auto; }
 .answer-picked { outline: 5px solid #333; }
 .picks-row { display: flex; align-items: center; justify-content: flex-end; gap: 16px; margin-top: 16px; }
@@ -227,6 +237,31 @@ body {
   line-height: 1.6;
   color: #444;
 }
+
+/* Texts to read, with any lines that show the answer marked after a miss */
+.passages { display: flex; gap: 14px; margin-bottom: 18px; }
+.passage { flex: 1; padding: 14px 20px; background: #E8F4FD; border-radius: 12px; color: #333; font-size: 1.25rem; line-height: 1.6; }
+.passage-half { padding: 12px 14px; font-size: 1.1rem; }
+.passage p { margin: 0; min-height: 0.8em; }
+.passage .evidence { background: #FFE98A; border-radius: 6px; box-shadow: 0 0 0 4px #FFE98A; }
+.labeled { display: flex; align-items: center; gap: 18px; margin-top: 10px; padding: 8px 16px; background: white; border-radius: 12px; }
+.labeled-picture { font-size: 4rem; line-height: 1.2; }
+.labeled ul { margin: 0; padding: 0; list-style: none; font-weight: 700; }
+.labeled li::before { content: "← "; color: #3A7BD5; }
+
+/* Sorting details into bins */
+.details { display: flex; flex-wrap: wrap; gap: 12px; min-height: 60px; margin: 8px 0 14px; }
+.detail { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 10px 18px; border: 3px solid #A66DD4; border-radius: 12px; background: white; color: #333; font-size: 1.1rem; font-weight: 700; }
+button.detail { cursor: pointer; }
+.detail-chosen { background: #A66DD4; color: white; }
+.bins { display: flex; gap: 10px; margin-bottom: 14px; }
+.picks-row + .answers:not(:empty) { margin-top: 22px; }
+.bin { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 150px; padding: 0 6px 10px; border: 3px solid #4D96FF; border-radius: 16px; background: #F4F9FF; }
+.bin .detail { width: 100%; padding: 6px; text-align: center; font-size: 1rem; }
+.bin-name { width: calc(100% + 12px); min-height: 48px; padding: 10px 4px; border: none; border-radius: 11px 11px 0 0; background: #4D96FF; color: white; font-size: 1.05rem; font-weight: 800; text-align: center; }
+button.bin-name { cursor: pointer; }
+.bin-ready .bin-name { background: #2A9D5C; }
+.check-subject { display: flex; flex-direction: column; gap: 15px; max-width: 350px; margin: 24px auto 0; }
 
 /* Hint box */
 .hint-btn {
@@ -640,7 +675,7 @@ header p, .header p {
 .season-table th, .season-table td { padding: 10px 8px; text-align: left; border-bottom: 1px solid #EEE; }
 .season-scroll { overflow-x: auto; }
 
-button, .btn { touch-action: manipulation; }
+button, .btn { touch-action: manipulation; font-family: inherit; }
 .hint-btn { min-height: 44px; font-size: 1rem; }
 
 .coin-named { width: 66px; height: 66px; font-size: 0.8rem; }
@@ -682,7 +717,13 @@ button, .btn { touch-action: manipulation; }
 @media (max-width: 699px) {
   .answer-letter { width: 28px; height: 28px; line-height: 28px; font-size: 1rem; }
   .answers .answer-btn { padding: 12px 16px; margin-bottom: 10px; }
+  .answers-pictures { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+  .answers-pictures .answer-btn { padding: 10px; gap: 8px; }
+  .answers-pictures .answer-unknown { grid-column: 1 / -1; padding: 12px 16px; }
   .answer-picture { padding: 2px; }
+  .answer-picture .picture-emoji { font-size: 2.6rem; }
+  .passage { padding: 10px 14px; font-size: 1.15rem; line-height: 1.45; }
+  .passage-half { padding: 8px 10px; font-size: 1rem; }
   .answer-picture .picture { width: 90px; }
 }
 
@@ -696,6 +737,11 @@ button, .btn { touch-action: manipulation; }
   .explain-text { font-size: 1.4rem; }
   .picture { max-width: 520px; }
   .picture-shape { max-width: 240px; }
+  .passage { font-size: 1.5rem; }
+  .passage-half { font-size: 1.25rem; }
+  .passage:has(.labeled) { display: grid; grid-template-columns: 1fr auto; column-gap: 16px; }
+  .passage:has(.labeled) > :not(.labeled) { grid-column: 1; }
+  .passage .labeled { grid-column: 2; grid-row: 1 / 7; align-self: center; margin: 0; padding: 10px 14px; gap: 10px; font-size: 1.15rem; }
   .blocks { --cell: 11px; }
   .blocks-small { --cell: 7px; }
   .coins { zoom: 1.3; }
@@ -716,6 +762,10 @@ button, .btn { touch-action: manipulation; }
   .chart-marks { padding: 1px 8px; }
   .tally { height: 28px; }
   .question-row { margin-bottom: 14px; }
+  .passages { margin-bottom: 12px; }
+  .passage { padding: 8px 18px; font-size: 1.3rem; line-height: 1.45; }
+  .passage-half { font-size: 1.15rem; }
+  .bin { min-height: 130px; }
   .answers { gap: 12px; }
   .answers .answer-btn { padding: 15px 24px; }
 }

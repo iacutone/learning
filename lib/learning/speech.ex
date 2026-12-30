@@ -17,14 +17,29 @@ defmodule Learning.Speech do
   """
   def question(question) do
     text = chart_rows(question[:picture]) <> say(question.question)
+    text = if read_first?(question), do: "First, read the words in the box. #{text}", else: text
 
-    if question[:option_pictures] == nil and
-         Enum.all?(question.options, &(&1 =~ ~r/[a-z]{2}|\d [+-] |^\? /i)),
-       do: [text | Enum.map(question.options, &say/1)],
-       else: [text]
+    if read_options?(question),
+      do: [text | Enum.map(question.options, &say/1)],
+      else: [text]
   end
 
+  # Stories and sentences aren't read aloud, because reading them is the test.
+  defp read_first?(%{passages: passages}), do: Enum.any?(passages, &(&1.lines != []))
+  defp read_first?(_question), do: false
+
+  defp read_options?(%{read_options: read?}), do: read?
+  defp read_options?(%{option_pictures: _}), do: false
+
+  defp read_options?(question),
+    do: Enum.all?(question.options, &(&1 =~ ~r/[a-z]{2}|\d [+-] |^\? /i))
+
   @doc "What to say after a miss."
+  def explanation(%{bins: _} = question), do: [say(question.explain.text)]
+
+  def explanation(%{read_options: _, answer: answer} = question),
+    do: [say("The answer is: #{String.trim_trailing(answer, ".")}. #{question.explain.text}")]
+
   def explanation(question) do
     answer = @signs[question.answer] || question.answer
     [say("It's #{answer}. #{question.explain.text}")]

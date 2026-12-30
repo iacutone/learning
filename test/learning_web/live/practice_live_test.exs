@@ -5,7 +5,7 @@ defmodule LearningWeb.PracticeLiveTest do
   import Learning.AccountsFixtures
 
   alias Learning.{Practice, Speech}
-  alias Learning.Questions.Math
+  alias Learning.Questions
 
   defp finished_check(user \\ nil) do
     session = Practice.start_check("first", user)
@@ -21,7 +21,7 @@ defmodule LearningWeb.PracticeLiveTest do
 
   # Answers rightly, by tapping each part of a pick-all answer and then Done
   defp pick_right(view, question) do
-    for option <- Math.right_answers(question) do
+    for option <- Questions.right_answers(question) do
       view |> element(~s|button[phx-value-answer="#{option}"]|) |> render_click()
     end
 
@@ -53,7 +53,7 @@ defmodule LearningWeb.PracticeLiveTest do
     user = user_fixture()
     check = finished_check(user)
     {:ok, view, _html} = conn |> log_in_user(user) |> live(~p"/profile")
-    view |> element("button", "Practice 1st Grade skills") |> render_click()
+    view |> element("button", "Practice 1st Grade math") |> render_click()
 
     assert_redirect(view, ~p"/practice/#{Practice.start_practice(check).id}")
   end
@@ -124,6 +124,35 @@ defmodule LearningWeb.PracticeLiveTest do
     {:ok, view, _html} = live(conn, ~p"/practice/#{practice.id}")
     assert pick_right(view, question) =~ "Yes!"
     assert next(view) =~ ~r/Question\s+2\s+of/
+  end
+
+  test "a missed story marks the lines that show the answer", %{conn: conn} do
+    session =
+      Learning.Repo.insert!(%Practice.Session{
+        kind: "check",
+        subject: "reading",
+        grade: "first",
+        completed_at: DateTime.utc_now(:second)
+      })
+
+    # Practice needs an earlier answer to choose a level from.
+    question = Questions.new_question("reading", "stories", "first", 1, [])
+    answer = Practice.Answer.new(question, 1, nil)
+    Learning.Repo.insert!(%{answer | session_id: session.id})
+
+    practice = Practice.start_practice(session)
+    {:ok, view, html} = live(conn, ~p"/practice/#{practice.id}")
+    question = current(practice)
+    assert question.type == "stories"
+    refute html =~ "evidence"
+
+    view |> element("button.answer-unknown") |> render_click()
+
+    assert has_element?(
+             view,
+             ".evidence",
+             hd(question.passages).lines |> Enum.at(hd(question.evidence))
+           )
   end
 
   test "ends with results and another round", %{conn: conn} do

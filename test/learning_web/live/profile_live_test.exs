@@ -16,7 +16,7 @@ defmodule LearningWeb.ProfileLiveTest do
 
     test "shows an empty state", %{conn: conn} do
       {:ok, _view, html} = live(conn, ~p"/profile")
-      assert html =~ "No math checks yet"
+      assert html =~ "No checks yet"
       assert html =~ "No practice yet"
     end
 

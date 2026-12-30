@@ -1,6 +1,6 @@
 defmodule LearningWeb.PracticeLive do
   @moduledoc """
-  Ten questions on the skills a math check found shaky.
+  Ten questions on the skills a check found shaky.
 
   Unlike the check, it has hints. A miss is explained with a picture, then
   followed by a similar question.
@@ -12,12 +12,12 @@ defmodule LearningWeb.PracticeLive do
   import LearningWeb.PracticeComponents
 
   alias Learning.{Practice, Speech}
-  alias Learning.Questions.Math
+  alias Learning.Questions
 
   def mount(%{"id" => id}, _session, socket) do
     case Practice.get_session(id, socket.assigns.current_user) do
       %{kind: "practice", check_id: check_id} = session when check_id != nil ->
-        {:ok, socket |> assign(page_title: "Math Practice") |> load(session)}
+        {:ok, socket |> assign(page_title: "Practice") |> load(session)}
 
       _ ->
         {:ok,
@@ -27,17 +27,19 @@ defmodule LearningWeb.PracticeLive do
     end
   end
 
-  def handle_event("toggle", %{"answer" => option}, socket),
-    do: {:noreply, update(socket, :picks, &toggle(&1, option))}
+  def handle_event("submit_picks", _params, %{assigns: %{question: %{} = question}} = socket) do
+    case picked_answer(question, socket.assigns.picks) do
+      nil ->
+        {:noreply, socket}
 
-  def handle_event("submit_picks", _params, %{assigns: %{picks: [_, _ | _] = picks}} = socket) do
-    position = to_string(socket.assigns.question.position)
-    params = %{"position" => position, "answer" => Math.join_answers(picks)}
-    handle_event("answer", params, socket)
+      answer ->
+        params = %{"position" => to_string(question.position), "answer" => answer}
+        handle_event("answer", params, socket)
+    end
   end
 
-  # Done needs two picks.
-  def handle_event("submit_picks", _params, socket), do: {:noreply, socket}
+  def handle_event(event, params, socket) when event in ~w(toggle choose place),
+    do: {:noreply, update(socket, :picks, &tap_pick(&1, event, params))}
 
   def handle_event("answer", %{"position" => position} = params, socket) do
     %{session: session, question: question, show_hint: hint_used} = socket.assigns
@@ -71,9 +73,22 @@ defmodule LearningWeb.PracticeLive do
     question = Practice.next_question(session)
 
     socket
-    |> assign(session: session, question: question, answer: nil, show_hint: false, picks: [])
+    |> assign(
+      session: session,
+      question: question,
+      answer: nil,
+      show_hint: false,
+      picks: new_picks(question)
+    )
     |> assign(results: if(question, do: [], else: Practice.skill_results(session.answers)))
   end
+
+  defp answer_text(%{bins: _}), do: "Here's where each one goes."
+
+  defp answer_text(%{read_options: _, answer: answer}),
+    do: "The answer is: #{String.trim_trailing(answer, ".")}."
+
+  defp answer_text(question), do: "It's #{String.trim_trailing(question.answer, ".")}."
 
   defp next_label(%{completed_at: nil}, %{correct: false}, %{retry: false}), do: "Try one like it"
   defp next_label(%{completed_at: nil}, _answer, _question), do: "Next question"
@@ -100,6 +115,11 @@ defmodule LearningWeb.PracticeLive do
 
         <div class="card" id={"question-#{@question.position}"} phx-mounted={JS.focus()} tabindex="-1">
           <p :if={@question.retry} class="note text-center">Here's one like it. You can do this!</p>
+          <.passages
+            :if={@question[:passages]}
+            passages={@question.passages}
+            evidence={if @answer && !@answer.correct, do: @question[:evidence] || [], else: []}
+          />
           <.clock
             :if={@question[:clock] && !(@answer && !@answer.correct)}
             hour={elem(@question.clock, 0)}
@@ -141,11 +161,22 @@ defmodule LearningWeb.PracticeLive do
             class={"result-box #{if @answer.correct, do: "result-correct", else: "result-explain"}"}
           >
             <%= if @answer.correct do %>
-              <div class="result-text">🐵 Yes! It's {@question.answer}.</div>
+              <div class="result-text">
+                🐵 Yes! {if @question[:bins],
+                  do: "They're all in the right place.",
+                  else: answer_text(@question)}
+              </div>
             <% else %>
-              <div class="result-text">🐵 It's {@question.answer}.</div>
-              <p :if={@answer.picked} class="note">You picked {@answer.picked}. Let's look:</p>
-              <.picture picture={@question.explain.picture} />
+              <div class="result-text">🐵 {answer_text(@question)}</div>
+              <p :if={@answer.picked && !@question[:bins]} class="note">
+                You picked {String.trim_trailing(@answer.picked, ".")}. Let's look:
+              </p>
+              <.picture picture={@question.explain.picture || @question[:picture]} />
+              <.bins
+                :if={@question[:bins]}
+                bins={@question.bins}
+                placed={Questions.right_bins(@question)}
+              />
               <div class="question-row">
                 <.read_aloud
                   say={Speech.explanation(@question)}

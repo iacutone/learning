@@ -10,7 +10,12 @@ defmodule LearningWeb.PracticeComponents do
     "counting_objects" => "Counting objects",
     "positions" => "First to fifth",
     "measurement" => "Measuring",
-    "data" => "Charts and graphs"
+    "data" => "Charts and graphs",
+    "sounds" => "Sounds in words",
+    "phonics" => "Reading words",
+    "word_parts" => "Word parts",
+    "sentences" => "Finishing sentences",
+    "facts" => "Facts and information"
   }
 
   @mistakes %{

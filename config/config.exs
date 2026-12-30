@@ -41,8 +41,7 @@ config :esbuild,
     env: %{"NODE_PATH" => Path.expand("../deps", __DIR__)}
   ],
   css: [
-    args:
-      ~w(css/app.css --bundle --outdir=../priv/static/assets),
+    args: ~w(css/app.css --bundle --outdir=../priv/static/assets --external:/fonts/*),
     cd: Path.expand("../assets", __DIR__)
   ]
 

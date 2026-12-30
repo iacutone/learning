@@ -3,6 +3,7 @@ defmodule Learning.Questions.MathTest do
 
   import Phoenix.LiveViewTest, only: [render_component: 2]
 
+  alias Learning.Questions
   alias Learning.Questions.Math
 
   @grades ~w(kindergarten first second)
@@ -20,7 +21,7 @@ defmodule Learning.Questions.MathTest do
 
       assert length(q.options) == expected, inspect(q)
       assert Enum.uniq(q.options) == q.options, inspect(q)
-      assert Enum.count(Math.possible_answers(q), &(&1 == q.answer)) == 1, inspect(q)
+      assert Enum.count(Questions.possible_answers(q), &(&1 == q.answer)) == 1, inspect(q)
       assert q.hint != ""
       refute Map.has_key?(q.mistakes, q.answer)
       assert Enum.all?(Map.keys(q.mistakes), &(&1 in q.options))
@@ -337,7 +338,7 @@ defmodule Learning.Questions.MathTest do
   defp pick_all(q, right?) do
     right = Enum.filter(q.options, right?)
     assert length(right) in 2..3
-    Math.join_answers(right)
+    Questions.join_answers(right)
   end
 
   # Whether an equation such as "8 + 3 = 5 + 6" is true
