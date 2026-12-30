@@ -1,7 +1,8 @@
 // Reads questions aloud with the device's own voice.
 //
 // A button's data-say holds a list of things to say. After the first, each one
-// is an answer, which lights up while it's read.
+// is an answer, which lights up while it's read. The first may be a list, such
+// as the lines of a story and then the question.
 
 const synth = window.speechSynthesis
 let current = []
@@ -19,7 +20,9 @@ function read(button) {
   const answers = button.closest(".card")?.querySelectorAll(".answer-btn") || []
 
   // Keeping these in `current` stops Safari from dropping them mid-sentence.
-  const queue = JSON.parse(button.dataset.say).map((text, index) => {
+  const parts = JSON.parse(button.dataset.say).flatMap((item, index) =>
+    [item].flat().map(text => ({text, index})))
+  const queue = parts.map(({text, index}, position) => {
     const speech = new SpeechSynthesisUtterance(text)
     speech.lang = "en-US"
     speech.rate = 0.9
@@ -29,7 +32,7 @@ function read(button) {
       if (index > 0) answers[index - 1]?.classList.add("being-read")
     }
     speech.onend = () => {
-      if (current === queue && index === queue.length - 1) clearHighlight()
+      if (current === queue && position === queue.length - 1) clearHighlight()
     }
     return speech
   })
