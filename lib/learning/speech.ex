@@ -15,6 +15,9 @@ defmodule Learning.Speech do
   Words and equations are read. Reading "457" or ">" aloud would give away
   questions about reading numbers and signs, and pictures speak for themselves.
   """
+  def question(%{say_word: word}),
+    do: ["Listen to this word: #{word}. Which word do you hear? #{word}."]
+
   def question(question) do
     text = chart_rows(question[:picture]) <> say(question.question)
     text = if read_first?(question), do: "First, read the words in the box. #{text}", else: text

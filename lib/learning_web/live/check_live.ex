@@ -88,7 +88,7 @@ defmodule LearningWeb.CheckLive do
         <div class="info-box info-blue" style="text-align: left;">
           <strong>For grown-ups:</strong>
           Your child can tap 🔊 to hear a question. In the math check, help with reading if they
-          need it. In the reading check, let them read the words in the box on their own. The
+          need it. In the reading check, turn the sound up, and let them read the words in the box on their own. The
           questions get harder or easier as they go, so some will feel too hard. If they don't
           know, ask for their best guess, because the Star test needs an answer too. The math
           check has {Practice.check_length("math", "first")} questions and the reading check has {Practice.check_length(
@@ -138,6 +138,7 @@ defmodule LearningWeb.CheckLive do
             <.read_aloud say={Speech.question(@question)} label="Read the question aloud" />
             <.question_text text={@question.question} />
           </div>
+          <.word_to_say :if={@question[:say_word]} word={@question.say_word} />
           <.answers question={@question} picks={@picks} />
         </div>
       </div>

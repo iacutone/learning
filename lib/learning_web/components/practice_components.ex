@@ -62,6 +62,17 @@ defmodule LearningWeb.PracticeComponents do
     """
   end
 
+  attr :word, :string, required: true
+
+  @doc "Shown only when the device can't talk, for a question that needs a voice."
+  def word_to_say(assigns) do
+    ~H"""
+    <p class="note no-speech-only">
+      Grown-ups: this device can't read aloud. Say the word "{@word}" for your child.
+    </p>
+    """
+  end
+
   attr :status, :atom, required: true
 
   def status_pill(assigns) do
