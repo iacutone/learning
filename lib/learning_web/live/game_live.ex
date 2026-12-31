@@ -6,11 +6,11 @@ defmodule LearningWeb.GameLive do
 
   alias Learning.Practice
   alias Learning.Practice.Answer
-  alias Learning.Questions.{Math, Reading, Words}
+  alias Learning.Questions.{Math, Reading}
 
   @answer_colors ["answer-red", "answer-blue", "answer-green", "answer-purple"]
 
-  @subjects ~w(math reading words)
+  @subjects ~w(math reading)
 
   # The home page's subject cards link here with a subject already picked.
   def mount(params, _session, socket) do
@@ -111,18 +111,7 @@ defmodule LearningWeb.GameLive do
   def handle_event("change_subject", _params, socket), do: {:noreply, assign(socket, subject: nil, game_started: false)}
 
   defp get_questions(grade, "reading"), do: grade |> reading() |> Enum.shuffle() |> Enum.take(10)
-
-  defp get_questions(grade, "words") do
-    for question <- grade |> words() |> Enum.shuffle() |> Enum.take(10) do
-      question |> Map.put(:type, "vocabulary") |> Map.update!(:options, &Enum.shuffle/1)
-    end
-  end
-
   defp get_questions(grade, _), do: Math.practice_set(grade, 10)
-
-  defp words("first"), do: Words.first_grade()
-  defp words("second"), do: Words.second_grade()
-  defp words(_), do: Words.kindergarten()
 
   defp reading("first"), do: Reading.first_grade()
   defp reading("second"), do: Reading.second_grade()
@@ -139,7 +128,7 @@ defmodule LearningWeb.GameLive do
   defp current_question(assigns), do: Enum.at(assigns.questions, assigns.current_index)
   defp subject_badge_class("math"), do: "badge badge-orange"
   defp subject_badge_class("reading"), do: "badge badge-blue"
-  defp subject_badge_class(_), do: "badge badge-purple"
+  defp subject_badge_class(_), do: "badge"
 
   defp get_encouragement(score, total) do
     pct = if total > 0, do: score / total * 100, else: 0
@@ -193,7 +182,6 @@ defmodule LearningWeb.GameLive do
             <div style="display: flex; flex-direction: column; gap: 15px; max-width: 350px; margin: 0 auto;">
               <button phx-click="select_subject" phx-value-subject="math" class={"grade-btn #{if @subject == "math", do: "grade-btn-selected", else: "grade-btn-unselected"}"}><span style="font-size: 2rem;">🔢</span><span>Math</span></button>
               <button phx-click="select_subject" phx-value-subject="reading" class={"grade-btn #{if @subject == "reading", do: "grade-btn-selected", else: "grade-btn-unselected"}"}><span style="font-size: 2rem;">📖</span><span>Reading</span></button>
-              <button phx-click="select_subject" phx-value-subject="words" class={"grade-btn #{if @subject == "words", do: "grade-btn-selected", else: "grade-btn-unselected"}"}><span style="font-size: 2rem;">📝</span><span>Words</span></button>
             </div>
             <%= if @subject do %>
               <div style="margin-top: 30px;"><button phx-click="start_game" class="btn btn-green">LET'S GO! 🚀</button></div>

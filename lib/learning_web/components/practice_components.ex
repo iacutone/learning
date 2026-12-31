@@ -49,7 +49,6 @@ defmodule LearningWeb.PracticeComponents do
 
   def subject_label("math"), do: "🔢 Math"
   def subject_label("reading"), do: "📖 Reading"
-  def subject_label("words"), do: "📝 Words"
   def subject_label(_), do: ""
 
   attr :say, :list, required: true, doc: "what to say, then any answers to say after it"

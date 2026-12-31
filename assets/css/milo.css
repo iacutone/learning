@@ -399,7 +399,6 @@ button.bin-name { cursor: pointer; }
 .subject-card:hover { transform: scale(1.05); }
 .subject-card-blue { background: #4D96FF; box-shadow: 0 6px 0 #3A7BD5; }
 .subject-card-orange { background: #FF9F43; box-shadow: 0 6px 0 #E8893A; }
-.subject-card-purple { background: #A66DD4; box-shadow: 0 6px 0 #8B5BB5; }
 .subject-icon { font-size: 3.5rem; margin-bottom: 10px; }
 .subject-title { font-size: 1.4rem; font-weight: 900; color: white; margin-bottom: 5px; }
 .subject-desc { font-size: 0.95rem; font-weight: 600; color: rgba(255,255,255,0.9); }

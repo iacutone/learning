@@ -15,6 +15,6 @@ defmodule LearningWeb.PageControllerTest do
       |> LazyHTML.query("a.subject-card")
       |> LazyHTML.attribute("href")
 
-    assert links == ["/game?subject=reading", "/game?subject=math", "/game?subject=words"]
+    assert links == ["/game?subject=reading", "/game?subject=math"]
   end
 end
