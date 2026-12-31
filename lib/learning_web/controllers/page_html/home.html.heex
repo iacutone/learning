@@ -28,21 +28,21 @@
 
     <!-- Subject Cards -->
     <div class="subject-grid">
-      <div class="subject-card subject-card-blue">
+      <a href="/game?subject=reading" class="subject-card subject-card-blue">
         <div class="subject-icon">📖</div>
         <div class="subject-title">Reading</div>
         <div class="subject-desc">Fun stories to read!</div>
-      </div>
-      <div class="subject-card subject-card-orange">
+      </a>
+      <a href="/game?subject=math" class="subject-card subject-card-orange">
         <div class="subject-icon">🔢</div>
         <div class="subject-title">Math</div>
         <div class="subject-desc">Numbers are cool!</div>
-      </div>
-      <div class="subject-card subject-card-purple">
+      </a>
+      <a href="/game?subject=words" class="subject-card subject-card-purple">
         <div class="subject-icon">📝</div>
         <div class="subject-title">Words</div>
         <div class="subject-desc">Learn new words!</div>
-      </div>
+      </a>
     </div>
 
     <!-- Login prompt -->
@@ -52,7 +52,8 @@
       </div>
     <% else %>
       <div class="info-box info-blue" style="display: inline-block;">
-        <strong><a href="/users/register" style="color: #FF6B6B;">Join the fun</a> to save your scores! 🏆</strong>
+        <strong><a href="/users/register" style="color: #FF6B6B;">Join the fun</a>
+        to save your scores! 🏆</strong>
       </div>
     <% end %>
   </div>

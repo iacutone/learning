@@ -3,6 +3,43 @@ defmodule LearningWeb.GameLiveTest do
 
   import Phoenix.LiveViewTest
 
+  describe "GameLive with a subject in the link" do
+    for {subject, label} <- [{"reading", "Reading"}, {"math", "Math"}, {"words", "Words"}] do
+      test "starts #{subject} once a grade is picked", %{conn: conn} do
+        {:ok, view, html} = live(conn, ~p"/game?subject=#{unquote(subject)}")
+        assert html =~ "Pick Your Grade"
+
+        html = view |> element("button", "1st Grade") |> render_click()
+        assert html =~ "Question 1 of 10"
+        assert view |> element(".quiz-header") |> render() =~ unquote(label)
+      end
+    end
+
+    test "saves a words game and shows it on the profile", %{conn: conn} do
+      user = Learning.AccountsFixtures.user_fixture()
+      conn = log_in_user(conn, user)
+      {:ok, view, _html} = live(conn, ~p"/game?subject=words")
+      view |> element("button", "2nd Grade") |> render_click()
+
+      for _ <- 1..10 do
+        view |> element(".answer-btn:first-child") |> render_click()
+        view |> element("button[phx-click=next_question]") |> render_click()
+      end
+
+      assert [%{subject: "words", answers: [_ | _] = answers}] =
+               Learning.Practice.list_sessions(user, "practice")
+
+      assert length(answers) == 10
+      {:ok, _view, html} = live(conn, ~p"/profile")
+      assert html =~ "Words game"
+    end
+
+    test "asks for a subject if the one in the link doesn't exist", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/game?subject=art")
+      assert view |> element("button", "1st Grade") |> render_click() =~ "Pick a Subject"
+    end
+  end
+
   describe "GameLive grade selection" do
     test "renders grade selection screen initially", %{conn: conn} do
       {:ok, _view, html} = live(conn, ~p"/game")

@@ -389,6 +389,8 @@ button.bin-name { cursor: pointer; }
   margin: 30px 0;
 }
 .subject-card {
+  display: block;
+  text-decoration: none;
   border-radius: 24px;
   padding: 25px;
   text-align: center;
