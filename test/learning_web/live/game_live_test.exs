@@ -3,6 +3,24 @@ defmodule LearningWeb.GameLiveTest do
 
   import Phoenix.LiveViewTest
 
+  describe "GameLive with a subject in the link" do
+    for {subject, label} <- [{"reading", "Reading"}, {"math", "Math"}] do
+      test "starts #{subject} once a grade is picked", %{conn: conn} do
+        {:ok, view, html} = live(conn, ~p"/game?subject=#{unquote(subject)}")
+        assert html =~ "Pick Your Grade"
+
+        html = view |> element("button", "1st Grade") |> render_click()
+        assert html =~ "Question 1 of 10"
+        assert view |> element(".quiz-header") |> render() =~ unquote(label)
+      end
+    end
+
+    test "asks for a subject if the one in the link doesn't exist", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/game?subject=art")
+      assert view |> element("button", "1st Grade") |> render_click() =~ "Pick a Subject"
+    end
+  end
+
   describe "GameLive grade selection" do
     test "renders grade selection screen initially", %{conn: conn} do
       {:ok, _view, html} = live(conn, ~p"/game")

@@ -10,11 +10,14 @@ defmodule LearningWeb.GameLive do
 
   @answer_colors ["answer-red", "answer-blue", "answer-green", "answer-purple"]
 
-  def mount(_params, _session, socket) do
+  @subjects ~w(math reading)
+
+  # The home page's subject cards link here with a subject already picked.
+  def mount(params, _session, socket) do
     {:ok,
      assign(socket,
        grade: nil,
-       subject: nil,
+       subject: if(params["subject"] in @subjects, do: params["subject"]),
        game_started: false,
        questions: [],
        current_index: 0,
@@ -33,10 +36,11 @@ defmodule LearningWeb.GameLive do
 
   def handle_event("select_grade", %{"grade" => grade}, socket)
       when grade in ~w(kindergarten first second) do
-    {:noreply, assign(socket, grade: grade)}
+    socket = assign(socket, grade: grade)
+    if socket.assigns.subject, do: handle_event("start_game", %{}, socket), else: {:noreply, socket}
   end
 
-  def handle_event("select_subject", %{"subject" => subject}, socket) do
+  def handle_event("select_subject", %{"subject" => subject}, socket) when subject in @subjects do
     {:noreply, assign(socket, subject: subject)}
   end
 
@@ -161,6 +165,7 @@ defmodule LearningWeb.GameLive do
           <div class="text-center">
             <div class="bounce-slow" style="font-size: 5rem; display: inline-block;">🐵</div>
             <h1 class="title title-red">Pick Your Grade!</h1>
+            <p :if={@subject} class="subtitle" style="margin-bottom: 10px;"><span class="grade-badge"><%= subject_label(@subject) %></span></p>
             <p class="subtitle" style="margin-bottom: 30px;">Milo will give you questions just right for you!</p>
             <div style="display: flex; flex-direction: column; gap: 15px; max-width: 350px; margin: 0 auto;">
               <button phx-click="select_grade" phx-value-grade="kindergarten" class="grade-btn grade-btn-unselected"><span style="font-size: 2rem;">🎒</span><span>Kindergarten</span></button>
